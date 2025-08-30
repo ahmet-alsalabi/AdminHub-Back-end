@@ -5,6 +5,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AboutUsModule } from './modules/about-us/about-us.module';
+import { CoInformationModule } from './modules/co-information/co-information.module';
 @Module({
   imports: [
      // Load .env file
@@ -31,6 +33,10 @@ import { AuthModule } from './modules/auth/auth.module';
     UsersModule,
 
     AuthModule,
+
+    AboutUsModule,
+
+    CoInformationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
