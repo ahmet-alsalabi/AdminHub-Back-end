@@ -8,4 +8,18 @@ export enum Messages {
   USER_NOT_FOUND = 'User not found.',
 
 
+  // About Us Messages
+  ABOUT_US_CREATED = 'About Us content created successfully.',
+  ABOUT_US_RETRIEVED = 'About Us content retrieved successfully.',
+  ABOUT_US_UPDATED = 'About Us content updated successfully.',
+  ABOUT_US_DELETED = 'About Us content deleted successfully.',
+  ABOUT_US_NOT_FOUND = 'About Us content not found.',
+
+ // CoInformation Messages
+  CO_INFORMATION_CREATED = 'CoInformation created successfully.',
+  CO_INFORMATION_RETRIEVED = 'CoInformation(s) retrieved successfully.',
+  CO_INFORMATION_UPDATED = 'CoInformation updated successfully.',
+  CO_INFORMATION_DELETED = 'CoInformation deleted successfully.',
+  CO_INFORMATION_NOT_FOUND = 'CoInformation not found.',
+
 }
