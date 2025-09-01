@@ -8,6 +8,30 @@ export enum Messages {
   USER_NOT_FOUND = 'User not found.',
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   COMM_REQUEST_CREATED = 'Communication request submitted successfully.',
   COMM_REQUEST_RETRIEVED = 'Communication request loaded successfully.',
   COMM_REQUESTS_RETRIEVED = 'All communication requests retrieved successfully.',
