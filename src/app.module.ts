@@ -6,6 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CommunicationRequestModule } from './modules/communication-requests/communication-requests.module';
+import { AboutUsModule } from './modules/about-us/about-us.module';
+import { CoInformationModule } from './modules/co-information/co-information.module';
 @Module({
   imports: [
      // Load .env file
@@ -30,10 +32,10 @@ import { CommunicationRequestModule } from './modules/communication-requests/com
     }),
 
     UsersModule,
-
     AuthModule,
-
     CommunicationRequestModule,
+    AboutUsModule,
+    CoInformationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
