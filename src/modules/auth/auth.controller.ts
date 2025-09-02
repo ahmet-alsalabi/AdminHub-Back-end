@@ -12,7 +12,7 @@ import {
 import { AuthService } from './auth.service';
 import { LoginAuthDto } from './dto/login-auth.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
-import { Request } from 'express';
+import type { Request } from 'express';
 import { UsersService } from '../users/users.service';
 
 @Controller('auth')
@@ -34,15 +34,15 @@ export class AuthController {
     return result;
   }
 
-  // @Get('me')
-  // @UseGuards(JwtAuthGuard)
-  // async getProfile(@Req() req: Request) {
-  //   if (!req.user) {
-  //     throw new UnauthorizedException();
-  //   }
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  async getProfile(@Req() req: Request) {
+    if (!req.user) {
+      throw new UnauthorizedException();
+    }
 
-  //   const userId = req.user.sub;
-  //   const user = await this.userService.findById(userId);
-  //   return user;
-  // }
+    const userId = Number(req.user.sub);
+    const user = await this.userService.findById(userId);
+    return user;
+  }
 }
