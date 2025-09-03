@@ -21,11 +21,18 @@ export enum Messages {
   ABOUT_US_DELETED = 'About Us content deleted successfully.',
   ABOUT_US_NOT_FOUND = 'About Us content not found.',
 
- // CoInformation Messages
+  // CoInformation Messages
   CO_INFORMATION_CREATED = 'CoInformation created successfully.',
   CO_INFORMATION_RETRIEVED = 'CoInformation(s) retrieved successfully.',
   CO_INFORMATION_UPDATED = 'CoInformation updated successfully.',
   CO_INFORMATION_DELETED = 'CoInformation deleted successfully.',
   CO_INFORMATION_NOT_FOUND = 'CoInformation not found.',
 
+  //Categories
+  CATEGORY_CREATED = 'Category created successfully',
+  CATEGORIES_RETRIEVED = 'Categories retrieved successfully',
+  CATEGORY_RETRIEVED = 'Category retrieved successfully',
+  CATEGORY_UPDATED = 'Category updated successfully',
+  CATEGORY_DELETED = 'Category deleted successfully',
+  CATEGORY_NOT_FOUND = 'Category not found',
 }
