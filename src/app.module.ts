@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { CommunicationRequestModule } from './modules/communication-requests/communication-requests.module';
 import { AboutUsModule } from './modules/about-us/about-us.module';
 import { CoInformationModule } from './modules/co-information/co-information.module';
+import { CategoriesModule } from './modules/categories/categories.module';
 @Module({
   imports: [
      // Load .env file
@@ -36,6 +37,7 @@ import { CoInformationModule } from './modules/co-information/co-information.mod
     CommunicationRequestModule,
     AboutUsModule,
     CoInformationModule,
+    CategoriesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

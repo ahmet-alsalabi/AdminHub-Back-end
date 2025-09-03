@@ -1,0 +1,74 @@
+import { Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Category } from './entities/category.entity';
+import { CreateCategoryDto } from './dto/create-category.dto';
+import { UpdateCategoryDto } from './dto/update-category.dto';
+import { formatResponse } from 'src/common/utils/format-response';
+import { Messages } from 'src/common/constants/messages.enum';
+
+@Injectable()
+export class CategoriesService {
+  constructor(
+    @InjectRepository(Category)
+    private readonly categoryRepository: Repository<Category>,
+  ) {}
+
+  async findById(id: number): Promise<Category> {
+    const category = await this.categoryRepository.findOneBy({ id });
+    if (!category) throw new NotFoundException('Category not found');
+    return category;
+  }
+
+  async create(
+    createCategoryDto: CreateCategoryDto,
+  ): Promise<{ statusCode: number; message: string; data: Category }> {
+    const createdCategory = this.categoryRepository.create(createCategoryDto);
+    const savedCategory = await this.categoryRepository.save(createdCategory);
+    return formatResponse(HttpStatus.CREATED, Messages.CATEGORY_CREATED, savedCategory);
+  }
+
+  async findAll(): Promise<{
+    statusCode: number;
+    message: string;
+    data: Category[];
+  }> {
+    const categories = await this.categoryRepository.find();
+    return formatResponse(HttpStatus.OK, Messages.CATEGORIES_RETRIEVED, categories);
+  }
+
+  async findOne(
+    id: number,
+  ): Promise<{ statusCode: number; message: string; data: Category }> {
+    const category = await this.categoryRepository.findOneBy({ id });
+    if (!category) {
+      throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
+    }
+    return formatResponse(HttpStatus.OK, Messages.CATEGORY_RETRIEVED, category);
+  }
+
+  async update(
+    id: number,
+    updateCategoryDto: UpdateCategoryDto,
+  ): Promise<{ statusCode: number; message: string; data: Category }> {
+    const category = await this.categoryRepository.findOneBy({ id });
+    if (!category) {
+      throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
+    }
+
+    const updatedCategory = await this.categoryRepository.save({
+      ...category,
+      ...updateCategoryDto,
+    });
+
+    return formatResponse(HttpStatus.OK, Messages.CATEGORY_UPDATED, updatedCategory);
+  }
+
+  async remove(id: number): Promise<{ statusCode: number; message: string }> {
+    const result = await this.categoryRepository.delete(id);
+    if (result.affected === 0) {
+      throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
+    }
+    return formatResponse(HttpStatus.OK, Messages.CATEGORY_DELETED, null);
+  }
+}
