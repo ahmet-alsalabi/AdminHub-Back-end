@@ -9,6 +9,7 @@ import { CommunicationRequestModule } from './modules/communication-requests/com
 import { AboutUsModule } from './modules/about-us/about-us.module';
 import { CoInformationModule } from './modules/co-information/co-information.module';
 import { CategoriesModule } from './modules/categories/categories.module';
+import { ProductsModule } from './modules/products/products.module';
 @Module({
   imports: [
      // Load .env file
@@ -38,6 +39,7 @@ import { CategoriesModule } from './modules/categories/categories.module';
     AboutUsModule,
     CoInformationModule,
     CategoriesModule,
+    ProductsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
