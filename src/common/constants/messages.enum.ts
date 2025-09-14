@@ -35,4 +35,13 @@ export enum Messages {
   CATEGORY_UPDATED = 'Category updated successfully',
   CATEGORY_DELETED = 'Category deleted successfully',
   CATEGORY_NOT_FOUND = 'Category not found',
-}
+
+  // Products
+  PRODUCT_CREATED = 'Product created successfully',
+  PRODUCTS_RETRIEVED = 'Products retrieved successfully',
+  PRODUCT_RETRIEVED = 'Product retrieved successfully',
+  PRODUCT_UPDATED = 'Product updated successfully',
+  PRODUCT_DELETED = 'Product deleted successfully',
+  PRODUCT_NOT_FOUND = 'Product not found',
+};
+
