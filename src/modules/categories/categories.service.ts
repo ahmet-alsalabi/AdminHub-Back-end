@@ -2,6 +2,7 @@ import { Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Category } from './entities/category.entity';
+import { Product } from '../products/entities/product.entity';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { formatResponse } from 'src/common/utils/format-response';
@@ -12,12 +13,26 @@ export class CategoriesService {
   constructor(
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
-  ) {}
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
+  ) { }
 
   async findById(id: number): Promise<Category> {
     const category = await this.categoryRepository.findOneBy({ id });
-    if (!category) throw new NotFoundException('Category not found');
+    if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
     return category;
+  }
+
+  async findProductsByCategory(categoryId: number): Promise<{ statusCode: number; message: string; data: Product[] }> {
+
+    const category = await this.categoryRepository.findOneBy({ id: categoryId });
+    if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
+
+    const products = await this.productRepository.find({
+      where: { category: { id: categoryId } },
+      order: { id: 'ASC' },
+    });
+    return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
 
   async create(

@@ -2,6 +2,7 @@ import { Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Product } from './entities/product.entity';
+import { Category } from '../categories/entities/category.entity';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { formatResponse } from 'src/common/utils/format-response';
@@ -12,7 +13,9 @@ export class ProductsService {
   constructor(
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
-  ) {}
+    @InjectRepository(Category)
+    private readonly categoryRepository: Repository<Category>,
+  ) { }
 
   async findById(id: number): Promise<Product> {
     const product = await this.productRepository.findOneBy({ id });
@@ -23,7 +26,12 @@ export class ProductsService {
   async create(
     createProductDto: CreateProductDto,
   ): Promise<{ statusCode: number; message: string; data: Product }> {
-    const createdProduct = this.productRepository.create(createProductDto);
+    const category = await this.categoryRepository.findOneBy({ id: createProductDto.category_id });
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+
+    const createdProduct = this.productRepository.create({ ...createProductDto, category });
     const savedProduct = await this.productRepository.save(createdProduct);
     return formatResponse(HttpStatus.CREATED, Messages.PRODUCT_CREATED, savedProduct);
   }
