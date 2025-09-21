@@ -5,16 +5,25 @@ import {
     CreateDateColumn,
     UpdateDateColumn,
     OneToMany,
+    ManyToOne,
+    JoinColumn,
 } from 'typeorm';
 import { ProductImage } from './product-image.entity';
+import { Category } from '../../categories/entities/category.entity';
 
 @Entity('products')
 export class Product {
     @PrimaryGeneratedColumn()
     id: number;
 
-    @Column({ nullable: false })
+    @Column()
     category_id: number;
+
+    @ManyToOne(() => Category, (category) => category.products, {
+        onDelete: 'CASCADE'
+    })
+    @JoinColumn({ name: 'category_id' })
+    category: Category;
 
     @Column({ nullable: false })
     name: string;
@@ -37,7 +46,7 @@ export class Product {
     @UpdateDateColumn()
     updatedAt: Date;
 
-  // ----- YENİ İLİŞKİ ALANI -----
+    // ----- YENİ İLİŞKİ ALANI -----
     // Bir ürün, BİRDEN ÇOK resme sahip olabilir (One-to-Many)
     @OneToMany(() => ProductImage, (image) => image.product, {
         cascade: true, // Product kaydedildiğinde ilişkili resimleri de kaydet

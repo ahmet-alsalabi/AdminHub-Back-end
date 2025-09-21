@@ -4,7 +4,9 @@ import {
     Column,
     CreateDateColumn,
     UpdateDateColumn,
+    OneToMany,
 } from 'typeorm';
+import { Product } from '../../products/entities/product.entity';
 
 @Entity('categories')
 export class Category {
@@ -16,6 +18,11 @@ export class Category {
 
     @Column({ nullable: true })
     description: string;
+
+    @OneToMany(() => Product, (product) => product.category, {
+        cascade: true,
+    })
+    products: Product[];
 
     @CreateDateColumn()
     createdAt: Date;
