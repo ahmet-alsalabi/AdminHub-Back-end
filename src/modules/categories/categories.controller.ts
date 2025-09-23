@@ -24,9 +24,8 @@ export class CategoriesController {
 
   @Get(':id/products')
   findProducts(@Param('id') id: string) {
-    return this.categoriesService.findProductsByCategory(+id);
+    return this.categoriesService.findProductsByCategoryId(+id);
   }
-
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateCategoryDto: UpdateCategoryDto) {

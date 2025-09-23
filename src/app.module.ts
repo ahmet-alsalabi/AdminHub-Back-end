@@ -10,6 +10,7 @@ import { AboutUsModule } from './modules/about-us/about-us.module';
 import { CoInformationModule } from './modules/co-information/co-information.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ProductsModule } from './modules/products/products.module';
+import { ProductImagesModule } from './modules/product-images/product-images.module';
 @Module({
   imports: [
      // Load .env file
@@ -40,6 +41,7 @@ import { ProductsModule } from './modules/products/products.module';
     CoInformationModule,
     CategoriesModule,
     ProductsModule,
+    ProductImagesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

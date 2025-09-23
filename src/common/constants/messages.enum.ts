@@ -43,5 +43,14 @@ export enum Messages {
   PRODUCT_UPDATED = 'Product updated successfully',
   PRODUCT_DELETED = 'Product deleted successfully',
   PRODUCT_NOT_FOUND = 'Product not found',
+
+  //Product Images
+  PRODUCT_IMAGE_CREATED = 'Product image created successfully',
+  PRODUCT_IMAGES_RETRIEVED = 'Product images retrieved successfully',
+  PRODUCT_IMAGE_RETRIEVED = 'Product image retrieved successfully',
+  PRODUCT_IMAGE_UPDATED = 'Product image updated successfully',
+  PRODUCT_IMAGE_DELETED = 'Product image deleted successfully',
+  PRODUCT_IMAGE_NOT_FOUND = 'Product image not found',
+
 };
 

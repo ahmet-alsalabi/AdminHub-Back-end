@@ -8,7 +8,7 @@ import {
     ManyToOne,
     JoinColumn,
 } from 'typeorm';
-import { ProductImage } from './product-image.entity';
+import { ProductImage } from '../../product-images/entities/product-image.entity';
 import { Category } from '../../categories/entities/category.entity';
 
 @Entity('products')

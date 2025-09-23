@@ -1,16 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsString, IsNotEmpty, IsOptional, IsArray, ValidateNested, IsBoolean, IsNumber } from 'class-validator';
-// Resimler için ayrı bir DTO oluşturmak en iyi pratiktir.
-class ProductImageDto {
-    @IsString()
-    @IsNotEmpty()
-    image_url: string;
-
-    @IsString()
-    @IsOptional()
-    alt_text: string;
-}
-
+import  {CreateProductImageDto} from '../../product-images/dto/create-product-image.dto';
 
 export class CreateProductDto {
     @IsString()
@@ -32,7 +22,7 @@ export class CreateProductDto {
 
     @IsArray()
     @ValidateNested({ each: true })
-    @Type(() => ProductImageDto)
+    @Type(() => CreateProductImageDto)
     @IsOptional()
-    images?: ProductImageDto[];
+    images?: CreateProductImageDto[];
 }
