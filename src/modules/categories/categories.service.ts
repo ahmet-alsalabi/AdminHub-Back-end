@@ -23,13 +23,14 @@ export class CategoriesService {
     return category;
   }
 
-  async findProductsByCategory(categoryId: number): Promise<{ statusCode: number; message: string; data: Product[] }> {
+  async findProductsByCategoryId(categoryId: number): Promise<{ statusCode: number; message: string; data: Product[] }> {
 
     const category = await this.categoryRepository.findOneBy({ id: categoryId });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
 
     const products = await this.productRepository.find({
       where: { category: { id: categoryId } },
+      relations: ['category'],
       order: { id: 'ASC' },
     });
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);

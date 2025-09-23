@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Product } from './entities/product.entity';
 import { Category } from '../categories/entities/category.entity';
+import { ProductImage } from '../product-images/entities/product-image.entity';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { formatResponse } from 'src/common/utils/format-response';
@@ -15,6 +16,8 @@ export class ProductsService {
     private readonly productRepository: Repository<Product>,
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
+    @InjectRepository(ProductImage)
+    private readonly ProductImageRepository: Repository<ProductImage>,
   ) { }
 
   async findById(id: number): Promise<Product> {
@@ -23,6 +26,17 @@ export class ProductsService {
     return product;
   }
 
+  async findImagesByProductId(productId: number): Promise<{ statusCode: number; message: string; data: ProductImage[] }> {
+
+    const product = await this.productRepository.findOneBy({ id: productId });
+    if (!product) throw new NotFoundException(Messages.PRODUCT_IMAGE_NOT_FOUND);
+
+    const images = await this.ProductImageRepository.find({
+      where: { product: { id: productId } },
+      order: { id: 'ASC' },
+    });
+    return formatResponse(HttpStatus.OK, Messages.PRODUCT_IMAGES_RETRIEVED, images);
+  }
   async create(
     createProductDto: CreateProductDto,
   ): Promise<{ statusCode: number; message: string; data: Product }> {
@@ -41,9 +55,9 @@ export class ProductsService {
     message: string;
     data: Product[];
   }> {
-    const products = await this.productRepository.find(
-      { relations: ['images'] }
-    );
+    const products = await this.productRepository.find({
+      relations: ['category'],
+    });
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
 
@@ -51,10 +65,6 @@ export class ProductsService {
     productId: number,
   ): Promise<{ statusCode: number; message: string; data: Product }> {
     const product = await this.productRepository.findOneBy({ id: productId });
-    // const product = await this.productRepository.findOne({
-    //   where: { id: productId },
-    //   relations: ['images'],
-    // });
     if (!product) {
       throw new NotFoundException(`${Messages.PRODUCT_NOT_FOUND} id: ${productId}`);
     }
