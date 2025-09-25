@@ -19,6 +19,12 @@ export class Category {
     @Column({ nullable: true })
     description: string;
 
+    @Column({ nullable: false })
+    image_url: string;
+
+    @Column()
+    alt_text: string;
+
     @OneToMany(() => Product, (product) => product.category, {
         cascade: true,
     })

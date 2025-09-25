@@ -7,6 +7,8 @@ import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { formatResponse } from 'src/common/utils/format-response';
 import { Messages } from 'src/common/constants/messages.enum';
+import * as fs from 'fs';
+import { join } from 'path';
 
 @Injectable()
 export class CategoriesService {
@@ -49,8 +51,10 @@ export class CategoriesService {
     message: string;
     data: Category[];
   }> {
-    const categories = await this.categoryRepository.find();
-    return formatResponse(HttpStatus.OK, Messages.CATEGORIES_RETRIEVED, categories);
+    const categories = await this.categoryRepository
+      .createQueryBuilder('category')
+      .loadRelationCountAndMap('category.productCount', 'category.products')
+      .getMany(); return formatResponse(HttpStatus.OK, Messages.CATEGORIES_RETRIEVED, categories);
   }
 
   async findOne(
@@ -72,6 +76,13 @@ export class CategoriesService {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
     }
 
+    if (updateCategoryDto.image_url && category.image_url) {
+      const oldPath = join(process.cwd(), category.image_url);
+      if (fs.existsSync(oldPath)) {
+        fs.unlinkSync(oldPath);
+      }
+    }
+
     const updatedCategory = await this.categoryRepository.save({
       ...category,
       ...updateCategoryDto,
@@ -81,6 +92,18 @@ export class CategoriesService {
   }
 
   async remove(id: number): Promise<{ statusCode: number; message: string }> {
+    const category = await this.categoryRepository.findOneBy({ id });
+    if (!category) {
+      throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
+    }
+
+    if (category.image_url) {
+      const imagePath = join(process.cwd(), category.image_url);
+      if (fs.existsSync(imagePath)) {
+        fs.unlinkSync(imagePath);
+      }
+    }
+
     const result = await this.categoryRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);

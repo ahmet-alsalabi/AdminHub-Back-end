@@ -1,14 +1,33 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
 
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly categoriesService: CategoriesService) {}
+  constructor(private readonly categoriesService: CategoriesService) { }
 
   @Post()
-  create(@Body() createCategoryDto: CreateCategoryDto) {
+  @UseInterceptors(FileInterceptor('image_url', {
+    storage: diskStorage({
+      destination: './uploads/category',
+      filename: (req, file, callback) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname);
+        callback(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+      },
+    }),
+  }))
+
+  @Post()
+  create(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() createCategoryDto: CreateCategoryDto) {
+
+    createCategoryDto.image_url = `/uploads/category/${file.filename}`;
     return this.categoriesService.create(createCategoryDto);
   }
 
@@ -28,7 +47,23 @@ export class CategoriesController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCategoryDto: UpdateCategoryDto) {
+  @UseInterceptors(FileInterceptor('image_url', {
+    storage: diskStorage({
+      destination: './uploads/category',
+      filename: (req, file, callback) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname);
+        callback(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+      },
+    }),
+  }))
+
+  @Patch(':id')
+  update(@Param('id') id: string, @UploadedFile() file: Express.Multer.File,
+    @Body() updateCategoryDto: UpdateCategoryDto) {
+    if (file) {
+      updateCategoryDto.image_url = `/uploads/category/${file.filename}`;
+    }
     return this.categoriesService.update(+id, updateCategoryDto);
   }
 
