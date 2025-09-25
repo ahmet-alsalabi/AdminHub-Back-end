@@ -12,10 +12,10 @@ export class ProductImagesController {
   @Post()
   @UseInterceptors(FileInterceptor('image_url', {
   storage: diskStorage({
-    destination: './uploads', // مجلد حفظ الملفات
+    destination: './uploads',
     filename: (req, file, callback) => {
       const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-      const ext = extname(file.originalname); // لاحقة الملف
+      const ext = extname(file.originalname); 
       callback(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
     },
   }),
