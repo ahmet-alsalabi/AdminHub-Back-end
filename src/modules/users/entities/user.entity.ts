@@ -23,6 +23,8 @@ export class User {
   @Column({ select: false, nullable: false })
   password: string;
 
+  @Column()
+  phone: string;
 
   @CreateDateColumn()
   createdAt: Date;

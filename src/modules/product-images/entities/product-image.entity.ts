@@ -27,4 +27,7 @@ export class ProductImage {
 
     @Column()
     alt_text: string;
+
+    @Column({ type: 'boolean', default: false })
+    is_main: boolean;
 }

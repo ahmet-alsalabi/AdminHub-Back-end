@@ -18,6 +18,9 @@ export class CreateProductDto {
     is_active: boolean;
 
     @IsNotEmpty()
+    is_featured: boolean;
+
+    @IsNotEmpty()
     category_id: number;
 
     @IsArray()

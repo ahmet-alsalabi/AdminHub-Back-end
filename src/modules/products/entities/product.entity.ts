@@ -40,6 +40,9 @@ export class Product {
     @Column({ nullable: true })
     is_active: boolean;
 
+    @Column({ type: 'boolean', default: false })
+    is_featured: boolean;
+    
     @CreateDateColumn()
     createdAt: Date;
 
