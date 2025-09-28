@@ -5,7 +5,7 @@ import { ProductsService } from './products.service';
 
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(private readonly productsService: ProductsService) { }
 
   @Post()
   create(@Body() createProductDto: CreateProductDto) {
@@ -15,6 +15,16 @@ export class ProductsController {
   @Get()
   findAll() {
     return this.productsService.findAll();
+  }
+
+  @Get('active')
+  findActive() {
+    return this.productsService.findActive();
+  }
+
+  @Get('featured')
+  findFeatured() {
+    return this.productsService.findFeatured();
   }
 
   @Get(':id')

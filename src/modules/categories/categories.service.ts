@@ -26,23 +26,34 @@ export class CategoriesService {
   }
 
   async findProductsByCategoryId(categoryId: number): Promise<{ statusCode: number; message: string; data: Product[] }> {
-
     const category = await this.categoryRepository.findOneBy({ id: categoryId });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
 
-    const products = await this.productRepository.find({
-      where: { category: { id: categoryId } },
-      relations: ['category'],
-      order: { id: 'ASC' },
-    });
+    const products = await this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect(
+        'product.images',
+        'image',
+        'image.is_main = :isMain',
+        { isMain: true },
+      )
+      .where('product.category_id = :categoryId', { categoryId })
+      .orderBy('product.id', 'ASC')
+      .getMany();
+
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
 
   async create(
     createCategoryDto: CreateCategoryDto,
   ): Promise<{ statusCode: number; message: string; data: Category }> {
-    const createdCategory = this.categoryRepository.create(createCategoryDto);
+    // Ignore any products present in the DTO
+    const { products, ...categoryData } = createCategoryDto;
+
+    const createdCategory = this.categoryRepository.create(categoryData);
     const savedCategory = await this.categoryRepository.save(createdCategory);
+
     return formatResponse(HttpStatus.CREATED, Messages.CATEGORY_CREATED, savedCategory);
   }
 
@@ -75,19 +86,18 @@ export class CategoriesService {
     if (!category) {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
     }
-
     if (updateCategoryDto.image_url && category.image_url) {
       const oldPath = join(process.cwd(), category.image_url);
       if (fs.existsSync(oldPath)) {
         fs.unlinkSync(oldPath);
       }
     }
-
+    // Ignore any products present in the DTO
+    const { products, ...categoryData } = updateCategoryDto;
     const updatedCategory = await this.categoryRepository.save({
       ...category,
-      ...updateCategoryDto,
+      ...categoryData,
     });
-
     return formatResponse(HttpStatus.OK, Messages.CATEGORY_UPDATED, updatedCategory);
   }
 
@@ -96,14 +106,12 @@ export class CategoriesService {
     if (!category) {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
     }
-
     if (category.image_url) {
       const imagePath = join(process.cwd(), category.image_url);
       if (fs.existsSync(imagePath)) {
         fs.unlinkSync(imagePath);
       }
     }
-
     const result = await this.categoryRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);

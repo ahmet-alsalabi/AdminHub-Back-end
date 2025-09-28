@@ -12,4 +12,8 @@ export class CreateProductImageDto {
     @IsString()
     @IsOptional()
     alt_text: string;
+
+    @IsString()
+    @IsOptional()
+    is_main?: boolean; 
 }
