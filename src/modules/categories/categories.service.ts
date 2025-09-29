@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Category } from './entities/category.entity';
 import { Product } from '../products/entities/product.entity';
+import { ProductImage } from '../product-images/entities/product-image.entity';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { formatResponse } from 'src/common/utils/format-response';
@@ -17,6 +18,8 @@ export class CategoriesService {
     private readonly categoryRepository: Repository<Category>,
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
+    @InjectRepository(ProductImage)
+    private readonly productImageRepository: Repository<ProductImage>
   ) { }
 
   async findById(id: number): Promise<Category> {
@@ -102,7 +105,10 @@ export class CategoriesService {
   }
 
   async remove(id: number): Promise<{ statusCode: number; message: string }> {
-    const category = await this.categoryRepository.findOneBy({ id });
+    const category = await this.categoryRepository.findOne({
+      where: { id },
+      relations: ["products", "products.images"],
+    });
     if (!category) {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
     }
@@ -111,6 +117,22 @@ export class CategoriesService {
       if (fs.existsSync(imagePath)) {
         fs.unlinkSync(imagePath);
       }
+    }
+    for (const product of category.products) {
+      if (product.images?.length) {
+        for (const img of product.images) {
+          if (img.image_url) {
+            const imgPath = join(process.cwd(), img.image_url);
+            if (fs.existsSync(imgPath)) {
+              fs.unlinkSync(imgPath);
+            }
+          }
+          await this.productImageRepository.delete(img.id); // نمسح من الجدول
+        }
+      }
+    }
+    for (const product of category.products) {
+      await this.productRepository.delete(product.id);
     }
     const result = await this.categoryRepository.delete(id);
     if (result.affected === 0) {

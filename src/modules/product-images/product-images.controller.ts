@@ -12,7 +12,7 @@ export class ProductImagesController {
   @Post()
   @UseInterceptors(FileInterceptor('image_url', {
     storage: diskStorage({
-      destination: './uploads',
+      destination: './uploads/product',
       filename: (req, file, callback) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
         const ext = extname(file.originalname);
@@ -24,7 +24,7 @@ export class ProductImagesController {
     @UploadedFile() file: Express.Multer.File,
     @Body() createProductImageDto: CreateProductImageDto) {
 
-    createProductImageDto.image_url = `/uploads/${file.filename}`;
+    createProductImageDto.image_url = `/uploads/product/${file.filename}`;
     return this.productImagesService.create(createProductImageDto);
   }
 

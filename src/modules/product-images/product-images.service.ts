@@ -1,13 +1,14 @@
-import { Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
+import { Injectable, HttpStatus, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Not } from 'typeorm';
 import { ProductImage } from './entities/product-image.entity';
 import { Product } from '../products/entities/product.entity';
 import { CreateProductImageDto } from './dto/create-product-image.dto';
 import { UpdateProductImageDto } from './dto/update-product-image.dto';
 import { formatResponse } from 'src/common/utils/format-response';
 import { Messages } from 'src/common/constants/messages.enum';
-
+import * as fs from 'fs';
+import { join } from 'path';
 @Injectable()
 export class ProductImagesService {
   constructor(
@@ -29,19 +30,26 @@ export class ProductImagesService {
     const product = await this.productRepository.findOneBy({ id: createProductImageDto.product_id });
     if (!product) throw new NotFoundException(Messages.PRODUCT_NOT_FOUND);
 
-    // If the new image is marked as main, set all other images of the same product to is_main = false
-    if (createProductImageDto.is_main) {
+    let isMain = createProductImageDto.is_main ?? false;
+    if (isMain) {
       await this.productImageRepository.update(
         { product_id: createProductImageDto.product_id, is_main: true },
-        { is_main: false }
+        { is_main: false },
       );
+    } else {
+      const hasMain = await this.productImageRepository.count({
+        where: { product_id: createProductImageDto.product_id, is_main: true },
+      });
+      if (hasMain === 0) {
+        isMain = true;
+      }
     }
 
     const createdImage = this.productImageRepository.create({
       ...createProductImageDto,
-      is_main: Boolean(createProductImageDto.is_main),
+      is_main: isMain,
       product,
-    }); 
+    });
     const savedImage = await this.productImageRepository.save(createdImage);
 
     return formatResponse(HttpStatus.CREATED, Messages.PRODUCT_IMAGE_CREATED, savedImage);
@@ -85,11 +93,29 @@ export class ProductImagesService {
   }
 
 
-  async remove(id: number): Promise<{ statusCode: number; message: string }> {
-    const result = await this.productImageRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`${Messages.PRODUCT_IMAGE_NOT_FOUND} id: ${id}`);
+  async remove(id: number): Promise<{ deleted: boolean; message: string }> {
+    const productImage = await this.productImageRepository.findOneBy({ id });
+    if (!productImage) {
+      return { deleted: false, message: "الصورة غير موجودة أو تم حذفها بالفعل" };
     }
-    return formatResponse(HttpStatus.OK, Messages.PRODUCT_IMAGE_DELETED, null);
+    const otherImages = await this.productImageRepository.find({
+      where: { product_id: productImage.product_id, id: Not(id) },
+      order: { id: "ASC" },
+    });
+    if (productImage.is_main && otherImages.length === 0) {
+      return { deleted: false, message: "لا يمكن حذف الصورة الرئيسية لأنها الصورة الوحيدة للمنتج." };
+    }
+    if (productImage.image_url) {
+      const imagePath = join(process.cwd(), productImage.image_url);
+      if (fs.existsSync(imagePath)) fs.unlinkSync(imagePath);
+    }
+    await this.productImageRepository.delete(id);
+    if (productImage.is_main && otherImages.length > 0) {
+      await this.productImageRepository.update(
+        { id: otherImages[0].id },
+        { is_main: true }
+      );
+    }
+    return { deleted: true, message: "تم حذف الصورة بنجاح" };
   }
 }
