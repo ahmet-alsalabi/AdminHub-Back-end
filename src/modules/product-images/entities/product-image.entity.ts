@@ -28,6 +28,6 @@ export class ProductImage {
     @Column()
     alt_text: string;
 
-    @Column({ type: 'boolean', default: false })
+    @Column({ type: 'boolean' })
     is_main: boolean;
 }

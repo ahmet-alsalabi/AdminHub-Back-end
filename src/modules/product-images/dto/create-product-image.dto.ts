@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
+import { IsString, IsBoolean, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class CreateProductImageDto {
 
@@ -13,7 +13,7 @@ export class CreateProductImageDto {
     @IsOptional()
     alt_text: string;
 
-    @IsString()
+    @IsBoolean()
     @IsOptional()
     is_main?: boolean; 
 }
