@@ -21,7 +21,10 @@ export class ProductsService {
   ) { }
 
   async findById(id: number): Promise<Product> {
-    const product = await this.productRepository.findOneBy({ id });
+    const product = await this.productRepository.findOne({
+      where: { id },
+      relations: ['category', 'images'],
+    });
     if (!product) throw new NotFoundException('Product not found');
     return product;
   }
@@ -74,17 +77,9 @@ export class ProductsService {
     message: string;
     data: Product[];
   }> {
-    const products = await this.productRepository
-      .createQueryBuilder('product')
-      .leftJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect(
-        'product.images',
-        'image',
-        'image.is_main = :isMain',
-        { isMain: true },
-      )
-      .getMany();
-
+    const products = await this.productRepository.find( {
+      relations: ['category', 'images'],
+    });
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
 
@@ -93,17 +88,10 @@ export class ProductsService {
   message: string;
   data: Product[];
 }> {
-  const products = await this.productRepository
-    .createQueryBuilder('product')
-    .leftJoinAndSelect('product.category', 'category')
-    .leftJoinAndSelect(
-      'product.images',
-      'image',
-      'image.is_main = :isMain',
-      { isMain: true },
-    )
-    .where('product.is_active = :isActive', { isActive: true })
-    .getMany();
+  const products = await this.productRepository.find({
+    where: { is_active: true },
+    relations: ['category', 'images'],
+  });
 
   return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
 }
@@ -113,18 +101,10 @@ export class ProductsService {
     message: string;
     data: Product[];
   }> {
-    const products = await this.productRepository
-      .createQueryBuilder('product')
-      .leftJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect(
-        'product.images',
-        'image',
-        'image.is_main = :isMain',
-        { isMain: true },
-      )
-      .where('product.is_featured = :isFeatured', { isFeatured: true })
-      .andWhere('product.is_active = :isActive', { isActive: true })
-      .getMany();
+    const products = await this.productRepository.find({
+      where: { is_featured: true, is_active: true },
+      relations: ['category', 'images'],
+    });
 
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -132,7 +112,10 @@ export class ProductsService {
   async findOne(
     productId: number,
   ): Promise<{ statusCode: number; message: string; data: Product }> {
-    const product = await this.productRepository.findOneBy({ id: productId });
+    const product = await this.productRepository.findOne({
+      where: { id: productId },
+      relations: ['category', 'images'],
+    });
     if (!product) {
       throw new NotFoundException(`${Messages.PRODUCT_NOT_FOUND} id: ${productId}`);
     }
