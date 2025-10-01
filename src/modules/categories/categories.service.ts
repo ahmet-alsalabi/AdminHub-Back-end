@@ -31,19 +31,12 @@ export class CategoriesService {
   async findProductsByCategoryId(categoryId: number): Promise<{ statusCode: number; message: string; data: Product[] }> {
     const category = await this.categoryRepository.findOneBy({ id: categoryId });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
-
-    const products = await this.productRepository
-      .createQueryBuilder('product')
-      .leftJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect(
-        'product.images',
-        'image',
-        'image.is_main = :isMain',
-        { isMain: true },
-      )
-      .where('product.category_id = :categoryId', { categoryId })
-      .orderBy('product.id', 'ASC')
-      .getMany();
+    
+    const products = await this.productRepository.find({
+      where: { category: { id: categoryId } },
+      relations: ['images', 'category'],
+      order: { id: 'ASC' },
+    });
 
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -65,10 +58,11 @@ export class CategoriesService {
     message: string;
     data: Category[];
   }> {
-    const categories = await this.categoryRepository
-      .createQueryBuilder('category')
-      .loadRelationCountAndMap('category.productCount', 'category.products')
-      .getMany(); return formatResponse(HttpStatus.OK, Messages.CATEGORIES_RETRIEVED, categories);
+    const categories = await this.categoryRepository.find({
+      relations: ['products'],
+      order: { id: 'ASC' },
+    });
+    return formatResponse(HttpStatus.OK, Messages.CATEGORIES_RETRIEVED, categories);
   }
 
   async findOne(
