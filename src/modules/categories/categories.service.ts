@@ -121,7 +121,7 @@ export class CategoriesService {
               fs.unlinkSync(imgPath);
             }
           }
-          await this.productImageRepository.delete(img.id); // نمسح من الجدول
+          await this.productImageRepository.delete(img.id);
         }
       }
     }
