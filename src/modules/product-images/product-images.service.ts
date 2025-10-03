@@ -30,19 +30,18 @@ export class ProductImagesService {
     const product = await this.productRepository.findOneBy({ id: createProductImageDto.product_id });
     if (!product) throw new NotFoundException(Messages.PRODUCT_NOT_FOUND);
 
-    let isMain = createProductImageDto.is_main ?? false;
-    if (isMain) {
+    let isMain = false;
+    const hasMain = await this.productImageRepository.count({
+      where: { product_id: createProductImageDto.product_id, is_main: true },
+    });
+    if (!hasMain) {
+      isMain = true;
+    } else if (createProductImageDto.is_main) {
+      isMain = true;
       await this.productImageRepository.update(
         { product_id: createProductImageDto.product_id, is_main: true },
         { is_main: false },
       );
-    } else {
-      const hasMain = await this.productImageRepository.count({
-        where: { product_id: createProductImageDto.product_id, is_main: true },
-      });
-      if (hasMain === 0) {
-        isMain = true;
-      }
     }
 
     const createdImage = this.productImageRepository.create({
@@ -74,6 +73,17 @@ export class ProductImagesService {
     const image = await this.productImageRepository.findOneBy({ id });
     if (!image) {
       throw new NotFoundException(`Product image not found with id: ${id}`);
+    }
+    if (image.is_main && updateProductImageDto.is_main === false) {
+      const otherImages = await this.productImageRepository.count({
+        where: { product_id: image.product_id, id: Not(id) },
+      });
+
+      if (otherImages === 0) {
+        throw new BadRequestException(
+          "لا يمكن تعديل الصورة الوحيدة الرئيسية وجعلها غير رئيسية."
+        );
+      }
     }
 
     if (updateProductImageDto.is_main) {
