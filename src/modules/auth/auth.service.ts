@@ -18,7 +18,7 @@ export class AuthService {
   async login(loginDto: LoginAuthDto) {
     const user = await this.userRepository.findOne({
       where: { email: loginDto.email },
-      select: ['id', 'name', 'email', 'password'],
+      select: ['id', 'name', 'phone', 'email', 'password'],
     });
 
     if (!user || !(await bcrypt.compare(loginDto.password, user.password))) {

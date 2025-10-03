@@ -55,10 +55,14 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException(`${Messages.USER_NOT_FOUND} id: ${id}`);
     }
+    const payload: Partial<User> = { ...updateUserDto };
+    if (!payload.password) {
+      delete payload.password;
+    }
 
     const updatedUser = await this.userRepository.save({
       ...user,
-      ...updateUserDto,
+      ...payload,
     });
 
     return formatResponse(HttpStatus.OK, Messages.USER_UPDATED, updatedUser);

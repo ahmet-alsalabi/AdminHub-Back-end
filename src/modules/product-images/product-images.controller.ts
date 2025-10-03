@@ -25,6 +25,11 @@ export class ProductImagesController {
     @Body() createProductImageDto: CreateProductImageDto) {
 
     createProductImageDto.image_url = `/uploads/product/${file.filename}`;
+    if (createProductImageDto.is_main !== undefined) {
+      createProductImageDto.is_main =
+        createProductImageDto.is_main === true ||
+        createProductImageDto.is_main === 'true';
+    }
     return this.productImagesService.create(createProductImageDto);
   }
 
