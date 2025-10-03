@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UploadedFile, UseInterceptors, UseGuards } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
+import { AuthGuard } from '@nestjs/passport';
 
 @Controller('categories')
 export class CategoriesController {
@@ -21,7 +22,8 @@ export class CategoriesController {
       },
     }),
   }))
-
+  
+  @UseGuards(AuthGuard('jwt'))
   @Post()
   create(
     @UploadedFile() file: Express.Multer.File,
@@ -58,6 +60,7 @@ export class CategoriesController {
     }),
   }))
 
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id')
   update(@Param('id') id: string, @UploadedFile() file: Express.Multer.File,
     @Body() updateCategoryDto: UpdateCategoryDto) {
@@ -66,7 +69,8 @@ export class CategoriesController {
     }
     return this.categoriesService.update(+id, updateCategoryDto);
   }
-
+  
+  @UseGuards(AuthGuard('jwt'))
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.categoriesService.remove(+id);
