@@ -49,10 +49,12 @@ export class Product {
     @UpdateDateColumn()
     updatedAt: Date;
 
-    // ----- YENİ İLİŞKİ ALANI -----
-    // Bir ürün, BİRDEN ÇOK resme sahip olabilir (One-to-Many)
+    // En: A product can have MANY images (One-to-Many)
     @OneToMany(() => ProductImage, (image) => image.product, {
         cascade: true, // Product kaydedildiğinde ilişkili resimleri de kaydet
     })
     images: ProductImage[];
+
+  // NOT: This field is not a database column, it's just for holding results
+    translations: any;
 }
