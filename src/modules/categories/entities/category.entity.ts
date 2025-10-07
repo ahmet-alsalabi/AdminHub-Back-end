@@ -36,4 +36,6 @@ export class Category {
     @UpdateDateColumn()
     updatedAt: Date;
 
+    // NOT: This field is not a database column, it's just for holding results
+  translations: any;
 }

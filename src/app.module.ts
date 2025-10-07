@@ -12,6 +12,7 @@ import { CategoriesModule } from './modules/categories/categories.module';
 import { ProductsModule } from './modules/products/products.module';
 import { ProductImagesModule } from './modules/product-images/product-images.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { TranslationsModule } from './modules/Translations/translations.module';
 @Module({
   imports: [
      // Load .env file
@@ -44,6 +45,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     ProductsModule,
     ProductImagesModule,
     DashboardModule,
+    TranslationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
