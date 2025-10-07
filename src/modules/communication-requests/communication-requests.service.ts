@@ -1,7 +1,7 @@
 import { Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CommunicationRequest } from './entities/communication-request.entity';
+import { CommunicationRequest, RequestStatus } from './entities/communication-request.entity';
 import { CreateCommunicationRequestDto } from './dto/create-communication-request.dto';
 import { UpdateCommunicationRequestDto } from './dto/update-communication-request.dto';
 import { formatResponse } from 'src/common/utils/format-response';
@@ -58,5 +58,26 @@ export class CommunicationRequestService {
       throw new NotFoundException(`${Messages.COMM_REQUEST_NOT_FOUND} id: ${id}`);
     }
     return formatResponse(HttpStatus.OK, Messages.COMM_REQUEST_DELETED, null);
+  }
+
+  async getTotalRequests(): Promise<number> {
+    return await this.communicationRequestRepository.count();
+  }
+
+  async getPendingRequests(): Promise<number> {
+    return await this.communicationRequestRepository.count({
+      where: { status: RequestStatus.PENDING },
+    });
+  }
+
+  async getInProgressRequests(): Promise<number> {
+    return await this.communicationRequestRepository.count({
+      where: { status: RequestStatus.IN_PROGRESS },
+    });
+  }
+  async getCompletedRequests(): Promise<number> {
+    return await this.communicationRequestRepository.count({
+      where: { status: RequestStatus.COMPLETED },
+    });
   }
 }

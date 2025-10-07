@@ -77,24 +77,24 @@ export class ProductsService {
     message: string;
     data: Product[];
   }> {
-    const products = await this.productRepository.find( {
+    const products = await this.productRepository.find({
       relations: ['category', 'images'],
     });
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
 
   async findActive(): Promise<{
-  statusCode: number;
-  message: string;
-  data: Product[];
-}> {
-  const products = await this.productRepository.find({
-    where: { is_active: true },
-    relations: ['category', 'images'],
-  });
+    statusCode: number;
+    message: string;
+    data: Product[];
+  }> {
+    const products = await this.productRepository.find({
+      where: { is_active: true },
+      relations: ['category', 'images'],
+    });
 
-  return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
-}
+    return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
+  }
 
   async findFeatured(): Promise<{
     statusCode: number;
@@ -148,5 +148,9 @@ export class ProductsService {
       throw new NotFoundException(`${Messages.PRODUCT_NOT_FOUND} id: ${id}`);
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCT_DELETED, null);
+  }
+
+  async getTotalProducts(): Promise<number> {
+    return await this.productRepository.count();
   }
 }

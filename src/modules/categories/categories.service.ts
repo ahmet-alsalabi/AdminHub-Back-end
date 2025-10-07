@@ -31,7 +31,7 @@ export class CategoriesService {
   async findProductsByCategoryId(categoryId: number): Promise<{ statusCode: number; message: string; data: Product[] }> {
     const category = await this.categoryRepository.findOneBy({ id: categoryId });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
-    
+
     const products = await this.productRepository.find({
       where: { category: { id: categoryId } },
       relations: ['images', 'category'],
@@ -58,10 +58,11 @@ export class CategoriesService {
     message: string;
     data: Category[];
   }> {
-    const categories = await this.categoryRepository.find({
-      relations: ['products'],
-      order: { id: 'ASC' },
-    });
+    const categories = await this.categoryRepository
+      .createQueryBuilder('category')
+      .loadRelationCountAndMap('category.productsCount', 'category.products')
+      .orderBy('category.id', 'ASC')
+      .getMany();
     return formatResponse(HttpStatus.OK, Messages.CATEGORIES_RETRIEVED, categories);
   }
 
@@ -133,5 +134,9 @@ export class CategoriesService {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
     }
     return formatResponse(HttpStatus.OK, Messages.CATEGORY_DELETED, null);
+  }
+
+  async getTotalCategories(): Promise<number> {
+    return await this.categoryRepository.count();
   }
 }
