@@ -11,6 +11,7 @@ import { CoInformationModule } from './modules/co-information/co-information.mod
 import { CategoriesModule } from './modules/categories/categories.module';
 import { ProductsModule } from './modules/products/products.module';
 import { ProductImagesModule } from './modules/product-images/product-images.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 @Module({
   imports: [
      // Load .env file
@@ -42,6 +43,7 @@ import { ProductImagesModule } from './modules/product-images/product-images.mod
     CategoriesModule,
     ProductsModule,
     ProductImagesModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],
