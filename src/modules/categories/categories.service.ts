@@ -24,17 +24,26 @@ export class CategoriesService {
     @InjectRepository(Translation) // <-- YENİ
     private readonly translationRepository: Repository<Translation>,
     private readonly dataSource: DataSource, // <-- YENİ
+  ) {}
 
-  ) { }
-
+  ///Summary: Find category by ID or throw NotFoundException
+  ///Params: id - ID of the category to retrieve
+  ///Returns: The found category entity
   async findById(id: number): Promise<Category> {
     const category = await this.categoryRepository.findOneBy({ id });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
     return category;
   }
 
-  async findProductsByCategoryId(categoryId: number): Promise<{ statusCode: number; message: string; data: Product[] }> {
-    const category = await this.categoryRepository.findOneBy({ id: categoryId });
+  /// Summary: Find products by category ID
+  /// Params: categoryId - ID of the category whose products to retrieve
+  /// Returns: Formatted response with status, message, and list of products
+  async findProductsByCategoryId(
+    categoryId: number,
+  ): Promise<{ statusCode: number; message: string; data: Product[] }> {
+    const category = await this.categoryRepository.findOneBy({
+      id: categoryId,
+    });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
 
     const products = await this.productRepository.find({
@@ -46,6 +55,12 @@ export class CategoriesService {
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
 
+  ///Summary: Create a new category with translations in a transaction
+  // 1. Determine default language and get data for main table
+  // 2. Create and save the category
+  // 3. Loop through all translations, create and save them
+  // 4. Commit the transaction
+  // 5. Return the created category
   async create(
     createCategoryDto: CreateCategoryDto,
   ): Promise<{ statusCode: number; message: string; data: Category }> {
@@ -54,33 +69,53 @@ export class CategoriesService {
     await queryRunner.startTransaction();
 
     try {
-      const { name, description, products, ...categoryData } = createCategoryDto;
+      // Exclude "products" from categoryData so we don't pass CreateProductDto[] into Category
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { translations, products, ...categoryData } = createCategoryDto;
 
+      // 1. VARSAYILAN DİLİ BELİRLE VE ANA TABLO İÇİN VERİYİ AL
+      const defaultLanguage = 'en'; // Config'den alınmalı
+      const defaultTranslation =
+        translations[defaultLanguage] || Object.values(translations)[0];
+
+      if (!defaultTranslation) {
+        throw new Error('At least one language translation must be provided.');
+      }
+
+      // 2. CREATE AND SAVE THE CATEGORY
+      // We write the name/description of the default language as a fallback to the main table.
+      // E.g., if defaultLanguage is 'en', we use English values here.
       const categoryEntity = queryRunner.manager.create(Category, {
         ...categoryData,
-        name,
-        description,
+        name: defaultTranslation.name,
+        description: defaultTranslation.description,
       });
       const savedCategory = await queryRunner.manager.save(categoryEntity);
 
-      const defaultLanguage = 'en';
+      // 3. Create and save all translations
       const translationsToCreate: Translation[] = [];
+      for (const langCode in translations) {
+        const translationData = translations[langCode];
 
-      if (name) {
-        translationsToCreate.push(queryRunner.manager.create(Translation, {
-          key: `category_name_${savedCategory.id}`,
-          group: 'category',
-          value: name,
-          languageCode: defaultLanguage,
-        }));
-      }
-      if (description) {
-        translationsToCreate.push(queryRunner.manager.create(Translation, {
-          key: `category_description_${savedCategory.id}`,
-          group: 'category',
-          value: description,
-          languageCode: defaultLanguage,
-        }));
+        translationsToCreate.push(
+          queryRunner.manager.create(Translation, {
+            key: `category_name_${savedCategory.id}`,
+            group: 'category',
+            value: translationData.name,
+            languageCode: langCode,
+          }),
+        );
+
+        if (translationData.description) {
+          translationsToCreate.push(
+            queryRunner.manager.create(Translation, {
+              key: `category_description_${savedCategory.id}`,
+              group: 'category',
+              value: translationData.description,
+              languageCode: langCode,
+            }),
+          );
+        }
       }
 
       if (translationsToCreate.length > 0) {
@@ -90,9 +125,130 @@ export class CategoriesService {
       await queryRunner.commitTransaction();
 
       const finalCategory = await this.findById(savedCategory.id);
+      await this.applyAllTranslations([finalCategory]);
       return formatResponse(
         HttpStatus.CREATED,
         Messages.CATEGORY_CREATED,
+        finalCategory,
+      );
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async update(
+    id: number,
+    updateCategoryDto: UpdateCategoryDto,
+  ): Promise<{ statusCode: number; message: string; data: Category }> {
+    // wr should be done in a transaction because we are updating multiple tables (category and translations)
+    // and we want to ensure data integrity in case of an error occurs during the process
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const category = await queryRunner.manager.findOneBy(Category, { id });
+      if (!category) {
+        throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
+      }
+
+      // TODO: We keep the existing image deletion logic
+      if (updateCategoryDto.image_url && category.image_url) {
+        const oldPath = join(process.cwd(), category.image_url);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
+      }
+
+      const { translations } = updateCategoryDto;
+
+      // queryRunner.manager.merge(Category, category, categoryData);
+
+      if (translations) {
+        const defaultLanguage = 'en';
+        const defaultTranslation =
+          translations[defaultLanguage] || Object.values(translations)[0];
+
+        if (defaultTranslation?.name) {
+          category.name = defaultTranslation.name;
+        }
+        if (defaultTranslation?.description) {
+          category.description = defaultTranslation.description;
+        }
+      }
+
+      await queryRunner.manager.save(category);
+
+      if (translations) {
+        const existingTranslations = await queryRunner.manager.find(
+          Translation,
+          {
+            where: [
+              { key: `category_name_${id}`, group: 'category' },
+              { key: `category_description_${id}`, group: 'category' },
+            ],
+          },
+        );
+        const translationsMap = new Map<string, Translation>();
+        existingTranslations.forEach((t) =>
+          translationsMap.set(`${t.key}-${t.languageCode}`, t),
+        );
+
+        const translationsToSave: Translation[] = [];
+
+        for (const langCode in translations) {
+          const translationData = translations[langCode];
+
+          if (translationData.name) {
+            const nameKey = `category_name_${id}`;
+            let nameTranslation = translationsMap.get(`${nameKey}-${langCode}`);
+            if (nameTranslation) {
+              nameTranslation.value = translationData.name;
+            } else {
+              nameTranslation = queryRunner.manager.create(Translation, {
+                key: nameKey,
+                group: 'category',
+                value: translationData.name,
+                languageCode: langCode,
+              });
+            }
+            translationsToSave.push(nameTranslation);
+          }
+
+          if (translationData.description) {
+            const descriptionKey = `category_description_${id}`;
+            let descTranslation = translationsMap.get(
+              `${descriptionKey}-${langCode}`,
+            );
+            if (descTranslation) {
+              descTranslation.value = translationData.description;
+            } else {
+              descTranslation = queryRunner.manager.create(Translation, {
+                key: descriptionKey,
+                group: 'category',
+                value: translationData.description,
+                languageCode: langCode,
+              });
+            }
+            translationsToSave.push(descTranslation);
+          }
+        }
+
+        if (translationsToSave.length > 0) {
+          await queryRunner.manager.save(translationsToSave);
+        }
+      }
+
+      await queryRunner.commitTransaction();
+
+      const finalCategory = await this.findById(id);
+      await this.applyAllTranslations([finalCategory]);
+      return formatResponse(
+        HttpStatus.OK,
+        Messages.CATEGORY_UPDATED,
         finalCategory,
       );
     } catch (error) {
@@ -111,7 +267,7 @@ export class CategoriesService {
       .loadRelationCountAndMap('category.productsCount', 'category.products')
       .orderBy('category.id', 'ASC')
       .getMany();
-      
+
     if (lang) {
       await this.applyTranslations(categories, lang);
     } else {
@@ -138,33 +294,6 @@ export class CategoriesService {
       await this.applyAllTranslations([category]);
     }
     return formatResponse(HttpStatus.OK, Messages.CATEGORY_RETRIEVED, category);
-  }
-
-  async update(
-    id: number,
-    updateCategoryDto: UpdateCategoryDto,
-  ): Promise<{ statusCode: number; message: string; data: Category }> {
-    const category = await this.categoryRepository.findOneBy({ id });
-    if (!category) {
-      throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
-    }
-    if (updateCategoryDto.image_url && category.image_url) {
-      const oldPath = join(process.cwd(), category.image_url);
-      if (fs.existsSync(oldPath)) {
-        fs.unlinkSync(oldPath);
-      }
-    }
-    // Ignore any products present in the DTO
-    const { products, ...categoryData } = updateCategoryDto;
-    const updatedCategory = await this.categoryRepository.save({
-      ...category,
-      ...categoryData,
-    });
-    return formatResponse(
-      HttpStatus.OK,
-      Messages.CATEGORY_UPDATED,
-      updatedCategory,
-    );
   }
 
   async remove(id: number): Promise<{ statusCode: number; message: string }> {
@@ -237,15 +366,16 @@ export class CategoriesService {
     const translations = await this.translationRepository.find({
       where: { key: In(keysToFetch), languageCode, group: 'category' },
     });
-    const translationsMap = new Map(translations.map(t => [t.key, t.value]));
+    const translationsMap = new Map(translations.map((t) => [t.key, t.value]));
     for (const category of categories) {
-      category.name = translationsMap.get(`category_name_${category.id}`) || category.name;
+      category.name =
+        translationsMap.get(`category_name_${category.id}`) || category.name;
       category.description =
         translationsMap.get(`category_description_${category.id}`) ||
         category.description;
     }
   }
-  
+
   private async applyAllTranslations(categories: Category[]): Promise<void> {
     if (!categories || categories.length === 0) return;
     const keysToFetch = categories.flatMap((c) => [
@@ -255,7 +385,7 @@ export class CategoriesService {
     const allTranslations = await this.translationRepository.find({
       where: { key: In(keysToFetch), group: 'category' },
     });
-    const categoriesMap = new Map(categories.map(c => [c.id, c]));
+    const categoriesMap = new Map(categories.map((c) => [c.id, c]));
     for (const category of categories) {
       category.translations = {};
     }

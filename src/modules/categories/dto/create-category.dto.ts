@@ -1,27 +1,41 @@
 import { Type } from 'class-transformer';
-import { IsString, IsNotEmpty, IsOptional, IsArray, ValidateNested } from 'class-validator';
-import { CreateProductDto } from '../../products/dto/create-product.dto';
+import {
+  IsString,
+  IsOptional,
+  IsArray,
+  ValidateNested,
+  IsNotEmptyObject,
+  IsObject,
+} from 'class-validator';
+import { CreateProductDto } from 'src/modules/products/dto/create-product.dto';
+import { TranslationInputDto } from 'src/modules/Translations/dto/translationInput.dto';
 
 export class CreateCategoryDto {
-    @IsString()
-    @IsNotEmpty()
-    name: string;
+  @IsString()
+  @IsOptional()
+  name: string;
 
-    @IsString()
-    @IsOptional()
-    description: string;
+  @IsString()
+  @IsOptional()
+  description: string;
 
-    @IsString()
-    @IsOptional()
-    image_url: string;
+  @IsString()
+  @IsOptional()
+  image_url: string;
 
-    @IsString()
-    @IsOptional()
-    alt_text: string;
+  @IsString()
+  @IsOptional()
+  alt_text: string;
 
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => CreateProductDto)
-    @IsOptional()
-    products?: CreateProductDto[];
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateProductDto)
+  @IsOptional()
+  products?: CreateProductDto[];
+
+  @IsObject()
+  @ValidateNested()
+  @Type(() => TranslationInputDto)
+  @IsNotEmptyObject()
+  translations: { [languageCode: string]: TranslationInputDto };
 }
