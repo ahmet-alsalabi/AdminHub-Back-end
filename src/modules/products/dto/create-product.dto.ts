@@ -1,10 +1,19 @@
 import { Type } from 'class-transformer';
-import { IsString, IsNotEmpty, IsOptional, IsArray, ValidateNested, IsBoolean, IsNumber } from 'class-validator';
-import  {CreateProductImageDto} from '../../product-images/dto/create-product-image.dto';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsArray,
+  ValidateNested,
+  IsObject,
+  IsNotEmptyObject,
+} from 'class-validator';
+import { CreateProductImageDto } from 'src/modules/product-images/dto/create-product-image.dto';
+import { TranslationInputDto } from 'src/modules/Translations/dto/translationInput.dto';
 
 export class CreateProductDto {
     @IsString()
-    @IsNotEmpty()
+    @IsOptional()
     name: string;
 
     @IsString()
@@ -28,4 +37,10 @@ export class CreateProductDto {
     @Type(() => CreateProductImageDto)
     @IsOptional()
     images?: CreateProductImageDto[];
+
+    @IsObject()
+    @ValidateNested()
+    @Type(() => TranslationInputDto)
+    @IsNotEmptyObject()
+  translations: { [languageCode: string]: TranslationInputDto };
 }
