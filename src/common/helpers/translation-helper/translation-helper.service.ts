@@ -7,8 +7,6 @@ import { In, Repository } from 'typeorm';
 // that the translation helper can work with must have.
 export interface Translatable {
   id: number;
-  name: string;
-  description: string | null;
   translations: any;
 }
 
@@ -23,51 +21,56 @@ export class TranslationHelperService {
    * Applies all existing translations for the given entity list.
    * @param entities - The list of entities to work on (Product[], Category[], etc.).
    * @param group - The group name to use in the translation keys ('product', 'category', etc.).
+   * @param fields - The fields to translate (['name', 'description'] etc.).
    * @param languageCode - The language code to apply translations for ('tr-TR', 'en-US', etc.).
-   * @returns void
    */
   async applyTranslations<T extends Translatable>(
     entities: T[],
     group: string,
+    fields: string[], // <-- YENİ PARAMETRE
     languageCode: string,
   ): Promise<void> {
     if (!entities || entities.length === 0) return;
 
-    const keysToFetch = entities.flatMap((e) => [
-      `${group}_name_${e.id}`,
-      `${group}_description_${e.id}`,
-    ]);
+    const keysToFetch = entities.flatMap((e) =>
+      fields.map((field) => `${group}_${field}_${e.id}`),
+    );
 
     const translations = await this.translationRepository.find({
       where: { key: In(keysToFetch), languageCode, group },
     });
 
-    const translationsMap = new Map(translations.map(t => [t.key, t.value]));
+    const translationsMap = new Map(translations.map((t) => [t.key, t.value]));
 
     for (const entity of entities) {
-      entity.name = translationsMap.get(`${group}_name_${entity.id}`) || entity.name;
-      entity.description =
-        translationsMap.get(`${group}_description_${entity.id}`) ||
-        entity.description;
+      for (const field of fields) {
+        const key = `${group}_${field}_${entity.id}`;
+        // If there is a translation, update the entity's field, otherwise keep the current value.
+        if (translationsMap.has(key)) {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          (entity as any)[field] = translationsMap.get(key);
+        }
+      }
     }
   }
- 
+
   /**
    * Applies all existing translations for the given entity list.
    * @param entities - The list of entities to work on (Product[], Category[], etc.).
    * @param group - The group name to use in the translation keys ('product', 'category', etc.).
-   * @returns void
+   * @param fields - The fields to translate (['name', 'description'] etc.).
+   * @returns - void
    */
   async applyAllTranslations<T extends Translatable>(
     entities: T[],
     group: string,
+    fields: string[],
   ): Promise<void> {
     if (!entities || entities.length === 0) return;
 
-    const keysToFetch = entities.flatMap(e => [
-      `${group}_name_${e.id}`,
-      `${group}_description_${e.id}`,
-    ]);
+    const keysToFetch = entities.flatMap((e) =>
+      fields.map((field) => `${group}_${field}_${e.id}`),
+    );
 
     const allTranslations = await this.translationRepository.find({
       where: { key: In(keysToFetch), group },
@@ -79,17 +82,17 @@ export class TranslationHelperService {
     }
 
     for (const t of allTranslations) {
-      const [, type, idStr] = t.key.split('_');
-      const id = parseInt(idStr, 10);
+      // Example key: 'about-us_vision_1'
+      const keyParts = t.key.split('_');
+      const id = parseInt(keyParts[keyParts.length - 1], 10);
+      const type = keyParts.slice(1, -1).join('_'); // 'vision' or 'about_us'
+
       const entity = entitiesMap.get(id);
 
       if (entity) {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         if (!entity.translations[t.languageCode]) {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
           entity.translations[t.languageCode] = {};
         }
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         entity.translations[t.languageCode][type] = t.value;
       }
     }

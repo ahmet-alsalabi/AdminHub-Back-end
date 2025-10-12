@@ -1,4 +1,12 @@
-import { IsString, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsObject,
+  ValidateNested,
+  IsNotEmptyObject,
+} from 'class-validator';
+import { CoInformationTranslationInputDto } from './co-information-translation-input.dto';
+import { Type } from 'class-transformer';
 
 export class CreateCoInformationDto {
   @IsString()
@@ -32,4 +40,10 @@ export class CreateCoInformationDto {
   @IsString()
   @IsOptional()
   twitter: string;
+
+  @IsObject()
+  @ValidateNested()
+  @Type(() => CoInformationTranslationInputDto)
+  @IsNotEmptyObject()
+  translations: { [languageCode: string]: CoInformationTranslationInputDto };
 }

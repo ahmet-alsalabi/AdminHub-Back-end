@@ -15,6 +15,11 @@ import { TranslationHelperService } from 'src/common/helpers/translation-helper/
 
 @Injectable()
 export class CategoriesService {
+  private readonly TRANSLATABLE_FIELDS = ['name', 'description'];
+  private readonly GROUP_NAME = 'category';
+  private readonly PRODUCT_GROUP_NAME = 'product';
+  private readonly DEFAULT_LANGUAGE = 'en';
+  
   constructor(
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
@@ -22,7 +27,7 @@ export class CategoriesService {
     private readonly productRepository: Repository<Product>,
     @InjectRepository(ProductImage)
     private readonly productImageRepository: Repository<ProductImage>,
-    @InjectRepository(Translation) 
+    @InjectRepository(Translation)
     private readonly translationRepository: Repository<Translation>,
     private readonly dataSource: DataSource,
     private readonly translationHelper: TranslationHelperService,
@@ -34,7 +39,11 @@ export class CategoriesService {
   async findById(id: number): Promise<Category> {
     const category = await this.categoryRepository.findOneBy({ id });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
-    await this.translationHelper.applyAllTranslations([category], 'category');
+    await this.translationHelper.applyAllTranslations(
+      [category],
+      this.GROUP_NAME,
+      this.TRANSLATABLE_FIELDS,
+    );
     return category;
   }
 
@@ -54,8 +63,16 @@ export class CategoriesService {
       relations: ['images', 'category'],
       order: { id: 'ASC' },
     });
-    await this.translationHelper.applyAllTranslations(products, 'product');
-    await this.translationHelper.applyAllTranslations([category], 'category');
+    await this.translationHelper.applyAllTranslations(
+      products,
+      this.PRODUCT_GROUP_NAME,
+      this.TRANSLATABLE_FIELDS,
+    );
+    await this.translationHelper.applyAllTranslations(
+      [category],
+      this.GROUP_NAME,
+      this.TRANSLATABLE_FIELDS,
+    );
     products.forEach((p) => (p.category = category));
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -79,7 +96,7 @@ export class CategoriesService {
       const { translations, products, ...categoryData } = createCategoryDto;
 
       // 1. VARSAYILAN DİLİ BELİRLE VE ANA TABLO İÇİN VERİYİ AL
-      const defaultLanguage = 'en'; // Config'den alınmalı
+      const defaultLanguage = this.DEFAULT_LANGUAGE; // Config'den alınmalı
       const defaultTranslation =
         translations[defaultLanguage] || Object.values(translations)[0];
 
@@ -104,8 +121,8 @@ export class CategoriesService {
 
         translationsToCreate.push(
           queryRunner.manager.create(Translation, {
-            key: `category_name_${savedCategory.id}`,
-            group: 'category',
+            key: `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${savedCategory.id}`,
+            group: this.GROUP_NAME,
             value: translationData.name,
             languageCode: langCode,
           }),
@@ -114,8 +131,8 @@ export class CategoriesService {
         if (translationData.description) {
           translationsToCreate.push(
             queryRunner.manager.create(Translation, {
-              key: `category_description_${savedCategory.id}`,
-              group: 'category',
+              key: `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${savedCategory.id}`,
+              group: this.GROUP_NAME,
               value: translationData.description,
               languageCode: langCode,
             }),
@@ -132,7 +149,8 @@ export class CategoriesService {
       const finalCategory = await this.findById(savedCategory.id);
       await this.translationHelper.applyAllTranslations(
         [finalCategory],
-        'category',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
       );
       return formatResponse(
         HttpStatus.CREATED,
@@ -176,7 +194,7 @@ export class CategoriesService {
       // queryRunner.manager.merge(Category, category, categoryData);
 
       if (translations) {
-        const defaultLanguage = 'en';
+        const defaultLanguage = this.DEFAULT_LANGUAGE;
         const defaultTranslation =
           translations[defaultLanguage] || Object.values(translations)[0];
 
@@ -190,16 +208,32 @@ export class CategoriesService {
 
       await queryRunner.manager.save(category);
 
+      // i want to use TRANSLATABLE_FIELDS here but i need to loop through them
+      // and create translations for each field if it exists in the dto
       if (translations) {
+        // const existingTranslations = await queryRunner.manager.find(
+        //   Translation,
+        //   {
+        //     where: [
+        //       { key: `category_name_${id}`, group: 'category' },
+        //       { key: `category_description_${id}`, group: 'category' },
+        //     ],
+        //   },
+        // );
         const existingTranslations = await queryRunner.manager.find(
           Translation,
           {
-            where: [
-              { key: `category_name_${id}`, group: 'category' },
-              { key: `category_description_${id}`, group: 'category' },
-            ],
+            where: {
+              key: In(
+                this.TRANSLATABLE_FIELDS.flatMap(
+                  (field) => `${this.GROUP_NAME}_${field}_${id}`,
+                ),
+              ),
+              group: this.GROUP_NAME,
+            },
           },
         );
+
         const translationsMap = new Map<string, Translation>();
         existingTranslations.forEach((t) =>
           translationsMap.set(`${t.key}-${t.languageCode}`, t),
@@ -211,14 +245,16 @@ export class CategoriesService {
           const translationData = translations[langCode];
 
           if (translationData.name) {
-            const nameKey = `category_name_${id}`;
+            // const nameKey = `category_name_${id}`;
+            // i want to use TRANSLATABLE_FIELDS here and GROUP_NAME
+            const nameKey = `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${id}`;
             let nameTranslation = translationsMap.get(`${nameKey}-${langCode}`);
             if (nameTranslation) {
               nameTranslation.value = translationData.name;
             } else {
               nameTranslation = queryRunner.manager.create(Translation, {
                 key: nameKey,
-                group: 'category',
+                group: this.GROUP_NAME,
                 value: translationData.name,
                 languageCode: langCode,
               });
@@ -227,7 +263,7 @@ export class CategoriesService {
           }
 
           if (translationData.description) {
-            const descriptionKey = `category_description_${id}`;
+            const descriptionKey = `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${id}`;
             let descTranslation = translationsMap.get(
               `${descriptionKey}-${langCode}`,
             );
@@ -236,7 +272,7 @@ export class CategoriesService {
             } else {
               descTranslation = queryRunner.manager.create(Translation, {
                 key: descriptionKey,
-                group: 'category',
+                group: this.GROUP_NAME,
                 value: translationData.description,
                 languageCode: langCode,
               });
@@ -255,7 +291,8 @@ export class CategoriesService {
       const finalCategory = await this.findById(id);
       await this.translationHelper.applyAllTranslations(
         [finalCategory],
-        'category',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
       );
       return formatResponse(
         HttpStatus.OK,
@@ -282,11 +319,16 @@ export class CategoriesService {
     if (lang) {
       await this.translationHelper.applyTranslations(
         categories,
-        'category',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
         lang,
       );
     } else {
-      await this.translationHelper.applyAllTranslations(categories, 'category');
+      await this.translationHelper.applyAllTranslations(
+        categories,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
     }
     return formatResponse(
       HttpStatus.OK,
@@ -306,11 +348,16 @@ export class CategoriesService {
     if (lang) {
       await this.translationHelper.applyTranslations(
         [category],
-        'category',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
         lang,
       );
     } else {
-      await this.translationHelper.applyAllTranslations([category], 'category');
+      await this.translationHelper.applyAllTranslations(
+        [category],
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
     }
     return formatResponse(HttpStatus.OK, Messages.CATEGORY_RETRIEVED, category);
   }
@@ -350,8 +397,8 @@ export class CategoriesService {
       // delete related translations for the product if any
       await this.translationRepository.delete({
         key: In([
-          `product_name_${product.id}`,
-          `product_description_${product.id}`,
+          `${this.PRODUCT_GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${product.id}`,
+          `${this.PRODUCT_GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${product.id}`,
         ]),
         group: 'product',
       });
@@ -362,7 +409,10 @@ export class CategoriesService {
     }
     // delete related translations for the category if any
     await this.translationRepository.delete({
-      key: In([`category_name_${id}`, `category_description_${id}`]),
+      key: In([
+        `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${id}`,
+        `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${id}`,
+      ]),
       group: 'category',
     });
     return formatResponse(HttpStatus.OK, Messages.CATEGORY_DELETED, null);

@@ -1,11 +1,20 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Query,
+} from '@nestjs/common';
 import { AboutUsService } from './about-us.service';
 import { CreateAboutUsDto } from './dto/create-about-us.dto';
 import { UpdateAboutUsDto } from './dto/update-about-us.dto';
 
 @Controller('about-us')
 export class AboutUsController {
-  constructor(private readonly aboutUsService: AboutUsService) { }
+  constructor(private readonly aboutUsService: AboutUsService) {}
 
   @Post()
   create(@Body() createAboutUsDto: CreateAboutUsDto) {
@@ -13,13 +22,13 @@ export class AboutUsController {
   }
 
   @Get()
-  findAll() {
-    return this.aboutUsService.findAll();
+  findAll(@Query('lang') lang: string) {
+    return this.aboutUsService.findAll(lang);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: number) {
-    return this.aboutUsService.findOne(id);
+  findOne(@Param('id') id: number, @Query('lang') lang: string) {
+    return this.aboutUsService.findOne(id, lang);
   }
 
   @Patch(':id')
@@ -31,5 +40,4 @@ export class AboutUsController {
   remove(@Param('id') id: number) {
     return this.aboutUsService.remove(id);
   }
-
 }

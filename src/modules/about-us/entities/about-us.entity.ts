@@ -1,11 +1,8 @@
-import {
-  Entity,
-  Column,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Translatable } from 'src/common/helpers/translation-helper/translation-helper.service';
+import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity({ name: 'about_us' })
-export class AboutUs {
+export class AboutUs implements Translatable {
   @PrimaryGeneratedColumn('increment')
   id: number;
 
@@ -17,4 +14,6 @@ export class AboutUs {
 
   @Column({ type: 'text' })
   mission: string;
+
+  translations: any;
 }
