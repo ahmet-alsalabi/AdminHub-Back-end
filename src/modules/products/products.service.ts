@@ -9,6 +9,7 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { formatResponse } from 'src/common/utils/format-response';
 import { Messages } from 'src/common/constants/messages.enum';
 import { Translation } from '../Translations/entities/translation.entity';
+import { TranslationHelperService } from 'src/common/helpers/translation-helper/translation-helper.service';
 
 @Injectable()
 export class ProductsService {
@@ -23,6 +24,7 @@ export class ProductsService {
     private readonly translationRepository: Repository<Translation>,
     @InjectDataSource()
     private readonly dataSource: DataSource,
+    private readonly translationHelper: TranslationHelperService,
   ) { }
 
   /// Summary: Get a single product by ID
@@ -158,7 +160,10 @@ export class ProductsService {
       await queryRunner.commitTransaction();
 
       const finalProduct = await this.findById(savedProduct.id);
-      await this.applyAllTranslations([finalProduct]);
+      await this.translationHelper.applyAllTranslations(
+        [finalProduct],
+        'product',
+      );
       return formatResponse(
         HttpStatus.CREATED,
         Messages.PRODUCT_CREATED,
@@ -180,13 +185,22 @@ export class ProductsService {
       relations: ['category', 'images'],
     });
     if (lang) {
-      await this.applyTranslations(products, lang);
+      await this.translationHelper.applyTranslations(products, 'product', lang);
+      //apply translations to categories as well
+      const categories = products.map((p) => p.category);
+      await this.translationHelper.applyTranslations(
+        categories,
+        'category',
+        lang,
+      );
     } else {
-      await this.applyAllTranslations(products);
+      await this.translationHelper.applyAllTranslations(products, 'product');
+      //apply translations to categories as well
+      const categories = products.map((p) => p.category);
+      await this.translationHelper.applyAllTranslations(categories, 'category');
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
-
 
   /// Summary: Get all active products with optional language translations
   /// Params: lang - optional language code for translations
@@ -197,9 +211,19 @@ export class ProductsService {
       relations: ['category', 'images'],
     });
     if (lang) {
-      await this.applyTranslations(products, lang);
+      await this.translationHelper.applyTranslations(products, 'product', lang);
+      //apply translations to categories as well
+      const categories = products.map((p) => p.category);
+      await this.translationHelper.applyTranslations(
+        categories,
+        'category',
+        lang,
+      );
     } else {
-      await this.applyAllTranslations(products);
+      await this.translationHelper.applyAllTranslations(products, 'product');
+      //apply translations to categories as well
+      const categories = products.map((p) => p.category);
+      await this.translationHelper.applyAllTranslations(categories, 'category');
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -213,9 +237,19 @@ export class ProductsService {
       relations: ['category', 'images'],
     });
     if (lang) {
-      await this.applyTranslations(products, lang);
+      await this.translationHelper.applyTranslations(products, 'product', lang);
+      //apply translations to categories as well
+      const categories = products.map((p) => p.category);
+      await this.translationHelper.applyTranslations(
+        categories,
+        'category',
+        lang,
+      );
     } else {
-      await this.applyAllTranslations(products);
+      await this.translationHelper.applyAllTranslations(products, 'product');
+      //apply translations to categories as well
+      const categories = products.map((p) => p.category);
+      await this.translationHelper.applyAllTranslations(categories, 'category');
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -235,9 +269,24 @@ export class ProductsService {
       );
     }
     if (lang) {
-      await this.applyTranslations([product], lang);
+      await this.translationHelper.applyTranslations(
+        [product],
+        'product',
+        lang,
+      );
+      //apply translations to category as well
+      await this.translationHelper.applyTranslations(
+        [product.category],
+        'category',
+        lang,
+      );
     } else {
-      await this.applyAllTranslations([product]);
+      await this.translationHelper.applyAllTranslations([product], 'product');
+      //apply translations to category as well
+      await this.translationHelper.applyAllTranslations(
+        [product.category],
+        'category',
+      );
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCT_RETRIEVED, product);
   }
@@ -355,7 +404,10 @@ export class ProductsService {
       await queryRunner.commitTransaction();
 
       const finalProduct = await this.findById(id);
-      await this.applyAllTranslations([finalProduct]);
+      await this.translationHelper.applyAllTranslations(
+        [finalProduct],
+        'product',
+      );
 
       return formatResponse(
         HttpStatus.OK,
@@ -385,89 +437,6 @@ export class ProductsService {
       group: 'product',
     });
     return formatResponse(HttpStatus.OK, Messages.PRODUCT_DELETED, null);
-  }
-
-
-  /// Summary: Apply all translations to a list of products without filtering by language
-  /// Params: products - array of products to apply translations to
-  /// Returns: void (products are modified in place)
-  private async applyAllTranslations(products: Product[]): Promise<void> {
-    if (!products || products.length === 0) {
-      return;
-    }
-
-    const keysToFetch: string[] = [];
-    // Hızlı erişim için ürünleri ID'leri ile bir haritaya (map) koyalım
-    const productsMap = new Map<number, Product>();
-    for (const product of products) {
-      keysToFetch.push(`product_name_${product.id}`);
-      keysToFetch.push(`product_description_${product.id}`);
-      // Her ürünün translations alanını boş bir obje olarak başlatalım
-      product.translations = {};
-      productsMap.set(product.id, product);
-    }
-
-    // Dil filtresi OLMADAN tüm çevirileri çek
-    const allTranslations = await this.translationRepository.find({
-      where: { key: In(keysToFetch), group: 'product' },
-    });
-
-    // Çevirileri ilgili ürünün, ilgili dil kodunun altına yerleştir
-    for (const t of allTranslations) {
-      const keyParts = t.key.split('_');
-      const type = keyParts[1]; // 'name' veya 'description'
-      const id = parseInt(keyParts[2], 10);
-
-      const product = productsMap.get(id);
-      if (product) {
-        // Eğer o dile ait bir obje henüz yoksa oluştur
-        if (!product.translations[t.languageCode]) {
-          product.translations[t.languageCode] = {};
-        }
-        // İlgili alana değeri ata
-        product.translations[t.languageCode][type] = t.value;
-      }
-    }
-  }
-
-
-  /// Summary: Apply translations to a list of products for a specific language
-  /// Params: products - array of products to apply translations to, languageCode - target language code
-  /// Returns: void (products are modified in place)
-  private async applyTranslations(
-    products: Product[],
-    languageCode: string,
-  ): Promise<void> {
-    // ... Bu metodun içeriği önceki cevaptaki gibi aynı kalıyor ...
-    if (!products || products.length === 0) {
-      return;
-    }
-    const keysToFetch: string[] = [];
-    for (const product of products) {
-      keysToFetch.push(`product_name_${product.id}`);
-      keysToFetch.push(`product_description_${product.id}`);
-    }
-    const translations = await this.translationRepository.find({
-      where: {
-        key: In(keysToFetch),
-        languageCode: languageCode,
-        group: 'product',
-      }
-    });
-    const translationsMap = new Map<string, string>();
-    for (const t of translations) {
-      translationsMap.set(t.key, t.value);
-    }
-    for (const product of products) {
-      const nameKey = `product_name_${product.id}`;
-      const descriptionKey = `product_description_${product.id}`;
-      if (translationsMap.has(nameKey)) {
-        product.name = translationsMap.get(nameKey) ?? '';
-      }
-      if (translationsMap.has(descriptionKey)) {
-        product.description = translationsMap.get(descriptionKey) ?? '';
-      }
-    }
   }
 
   async getTotalProducts(): Promise<number> {
