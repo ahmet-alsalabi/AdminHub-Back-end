@@ -28,4 +28,7 @@ export class CoInformation {
 
   @Column({ type: 'text', nullable: true })
   twitter: string;
+
+  translations: any;
+
 }

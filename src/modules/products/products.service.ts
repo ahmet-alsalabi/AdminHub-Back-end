@@ -13,6 +13,11 @@ import { TranslationHelperService } from 'src/common/helpers/translation-helper/
 
 @Injectable()
 export class ProductsService {
+  private readonly TRANSLATABLE_FIELDS = ['name', 'description'];
+  private readonly GROUP_NAME = 'product';
+  private readonly CATEGORY_GROUP_NAME = 'category';
+  private readonly DEFAULT_LANGUAGE = 'en';
+
   constructor(
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
@@ -37,6 +42,20 @@ export class ProductsService {
       relations: ['category', 'images'],
     });
     if (!product) throw new NotFoundException('Product not found');
+
+    await this.translationHelper.applyAllTranslations(
+      [product],
+      this.GROUP_NAME,
+      this.TRANSLATABLE_FIELDS,
+    );
+    //apply translations to category as well
+    if (product.category) {
+      await this.translationHelper.applyAllTranslations(
+        [product.category],
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
+    }
     return product;
   }
 
@@ -93,7 +112,7 @@ export class ProductsService {
 
       // 1. VARSAYILAN DİLİ BELİRLE VE ANA TABLO İÇİN VERİYİ AL
       // ÖNEMLİ: Bu değeri .env gibi bir config dosyasından almalısınız.
-      const defaultLanguage = 'en'; // varsayılan dil kodu
+      const defaultLanguage = this.DEFAULT_LANGUAGE;
       const defaultTranslation =
         translations[defaultLanguage] || Object.values(translations)[0];
 
@@ -122,7 +141,7 @@ export class ProductsService {
 
         translationsToCreate.push(
           queryRunner.manager.create(Translation, {
-            key: `product_name_${savedProduct.id}`,
+            key: `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${savedProduct.id}`,
             group: 'product',
             value: translationData.name,
             languageCode: langCode,
@@ -132,7 +151,7 @@ export class ProductsService {
         if (translationData.description) {
           translationsToCreate.push(
             queryRunner.manager.create(Translation, {
-              key: `product_description_${savedProduct.id}`,
+              key: `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${savedProduct.id}`,
               group: 'product',
               value: translationData.description,
               languageCode: langCode,
@@ -162,7 +181,8 @@ export class ProductsService {
       const finalProduct = await this.findById(savedProduct.id);
       await this.translationHelper.applyAllTranslations(
         [finalProduct],
-        'product',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
       );
       return formatResponse(
         HttpStatus.CREATED,
@@ -185,19 +205,33 @@ export class ProductsService {
       relations: ['category', 'images'],
     });
     if (lang) {
-      await this.translationHelper.applyTranslations(products, 'product', lang);
+      await this.translationHelper.applyTranslations(
+        products,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+        lang,
+      );
       //apply translations to categories as well
       const categories = products.map((p) => p.category);
       await this.translationHelper.applyTranslations(
         categories,
-        'category',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
         lang,
       );
     } else {
-      await this.translationHelper.applyAllTranslations(products, 'product');
+      await this.translationHelper.applyAllTranslations(
+        products,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
       //apply translations to categories as well
       const categories = products.map((p) => p.category);
-      await this.translationHelper.applyAllTranslations(categories, 'category');
+      await this.translationHelper.applyAllTranslations(
+        categories,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -211,19 +245,33 @@ export class ProductsService {
       relations: ['category', 'images'],
     });
     if (lang) {
-      await this.translationHelper.applyTranslations(products, 'product', lang);
+      await this.translationHelper.applyTranslations(
+        products,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+        lang,
+      );
       //apply translations to categories as well
       const categories = products.map((p) => p.category);
       await this.translationHelper.applyTranslations(
         categories,
-        'category',
+        this.CATEGORY_GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
         lang,
       );
     } else {
-      await this.translationHelper.applyAllTranslations(products, 'product');
+      await this.translationHelper.applyAllTranslations(
+        products,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
       //apply translations to categories as well
       const categories = products.map((p) => p.category);
-      await this.translationHelper.applyAllTranslations(categories, 'category');
+      await this.translationHelper.applyAllTranslations(
+        categories,
+        this.CATEGORY_GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -237,19 +285,33 @@ export class ProductsService {
       relations: ['category', 'images'],
     });
     if (lang) {
-      await this.translationHelper.applyTranslations(products, 'product', lang);
+      await this.translationHelper.applyTranslations(
+        products,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+        lang,
+      );
       //apply translations to categories as well
       const categories = products.map((p) => p.category);
       await this.translationHelper.applyTranslations(
         categories,
-        'category',
+        this.CATEGORY_GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
         lang,
       );
     } else {
-      await this.translationHelper.applyAllTranslations(products, 'product');
+      await this.translationHelper.applyAllTranslations(
+        products,
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
       //apply translations to categories as well
       const categories = products.map((p) => p.category);
-      await this.translationHelper.applyAllTranslations(categories, 'category');
+      await this.translationHelper.applyAllTranslations(
+        categories,
+        this.CATEGORY_GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
@@ -271,21 +333,28 @@ export class ProductsService {
     if (lang) {
       await this.translationHelper.applyTranslations(
         [product],
-        'product',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
         lang,
       );
       //apply translations to category as well
       await this.translationHelper.applyTranslations(
         [product.category],
-        'category',
+        this.CATEGORY_GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
         lang,
       );
     } else {
-      await this.translationHelper.applyAllTranslations([product], 'product');
+      await this.translationHelper.applyAllTranslations(
+        [product],
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
+      );
       //apply translations to category as well
       await this.translationHelper.applyAllTranslations(
         [product.category],
-        'category',
+        this.CATEGORY_GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
       );
     }
     return formatResponse(HttpStatus.OK, Messages.PRODUCT_RETRIEVED, product);
@@ -327,7 +396,7 @@ export class ProductsService {
       queryRunner.manager.merge(Product, product, productData);
 
       if (translations) {
-        const defaultLanguage = 'en';
+        const defaultLanguage = this.DEFAULT_LANGUAGE;
         const defaultTranslation =
           translations[defaultLanguage] || Object.values(translations)[0];
 
@@ -346,8 +415,14 @@ export class ProductsService {
           Translation,
           {
             where: [
-              { key: `product_name_${id}`, group: 'product' },
-              { key: `product_description_${id}`, group: 'product' },
+              {
+                key: `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${id}`,
+                group: 'product',
+              },
+              {
+                key: `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${id}`,
+                group: 'product',
+              },
             ],
           },
         );
@@ -362,7 +437,7 @@ export class ProductsService {
           const translationData = translations[langCode];
 
           if (translationData.name) {
-            const nameKey = `product_name_${id}`;
+            const nameKey = `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${id}`;
             let nameTranslation = translationsMap.get(`${nameKey}-${langCode}`);
             if (nameTranslation) {
               nameTranslation.value = translationData.name;
@@ -378,7 +453,7 @@ export class ProductsService {
           }
 
           if (translationData.description) {
-            const descriptionKey = `product_description_${id}`;
+            const descriptionKey = `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${id}`;
             let descTranslation = translationsMap.get(
               `${descriptionKey}-${langCode}`,
             );
@@ -406,7 +481,8 @@ export class ProductsService {
       const finalProduct = await this.findById(id);
       await this.translationHelper.applyAllTranslations(
         [finalProduct],
-        'product',
+        this.GROUP_NAME,
+        this.TRANSLATABLE_FIELDS,
       );
 
       return formatResponse(
@@ -433,7 +509,10 @@ export class ProductsService {
       throw new NotFoundException(`${Messages.PRODUCT_NOT_FOUND} id: ${id}`);
     }
     await this.translationRepository.delete({
-      key: In([`product_name_${id}`, `product_description_${id}`]),
+      key: In([
+        `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[0]}_${id}`,
+        `${this.GROUP_NAME}_${this.TRANSLATABLE_FIELDS[1]}_${id}`,
+      ]),
       group: 'product',
     });
     return formatResponse(HttpStatus.OK, Messages.PRODUCT_DELETED, null);
