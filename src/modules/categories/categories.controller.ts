@@ -22,7 +22,7 @@ import { AuthGuard } from '@nestjs/passport';
 
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly categoriesService: CategoriesService) { }
+  constructor(private readonly categoriesService: CategoriesService) {}
 
   @Post()
   @UseInterceptors(
@@ -95,7 +95,7 @@ export class CategoriesController {
   update(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: any, 
+    @Body() body: any,
   ) {
     const updateCategoryDto: UpdateCategoryDto = {};
 

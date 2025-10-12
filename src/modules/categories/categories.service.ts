@@ -11,6 +11,7 @@ import { Messages } from 'src/common/constants/messages.enum';
 import * as fs from 'fs';
 import { join } from 'path';
 import { Translation } from '../Translations/entities/translation.entity';
+import { TranslationHelperService } from 'src/common/helpers/translation-helper/translation-helper.service';
 
 @Injectable()
 export class CategoriesService {
@@ -21,9 +22,10 @@ export class CategoriesService {
     private readonly productRepository: Repository<Product>,
     @InjectRepository(ProductImage)
     private readonly productImageRepository: Repository<ProductImage>,
-    @InjectRepository(Translation) // <-- YENİ
+    @InjectRepository(Translation) 
     private readonly translationRepository: Repository<Translation>,
-    private readonly dataSource: DataSource, // <-- YENİ
+    private readonly dataSource: DataSource,
+    private readonly translationHelper: TranslationHelperService,
   ) {}
 
   ///Summary: Find category by ID or throw NotFoundException
@@ -32,6 +34,7 @@ export class CategoriesService {
   async findById(id: number): Promise<Category> {
     const category = await this.categoryRepository.findOneBy({ id });
     if (!category) throw new NotFoundException(Messages.CATEGORY_NOT_FOUND);
+    await this.translationHelper.applyAllTranslations([category], 'category');
     return category;
   }
 
@@ -51,7 +54,9 @@ export class CategoriesService {
       relations: ['images', 'category'],
       order: { id: 'ASC' },
     });
-
+    await this.translationHelper.applyAllTranslations(products, 'product');
+    await this.translationHelper.applyAllTranslations([category], 'category');
+    products.forEach((p) => (p.category = category));
     return formatResponse(HttpStatus.OK, Messages.PRODUCTS_RETRIEVED, products);
   }
 
@@ -125,7 +130,10 @@ export class CategoriesService {
       await queryRunner.commitTransaction();
 
       const finalCategory = await this.findById(savedCategory.id);
-      await this.applyAllTranslations([finalCategory]);
+      await this.translationHelper.applyAllTranslations(
+        [finalCategory],
+        'category',
+      );
       return formatResponse(
         HttpStatus.CREATED,
         Messages.CATEGORY_CREATED,
@@ -245,7 +253,10 @@ export class CategoriesService {
       await queryRunner.commitTransaction();
 
       const finalCategory = await this.findById(id);
-      await this.applyAllTranslations([finalCategory]);
+      await this.translationHelper.applyAllTranslations(
+        [finalCategory],
+        'category',
+      );
       return formatResponse(
         HttpStatus.OK,
         Messages.CATEGORY_UPDATED,
@@ -269,9 +280,13 @@ export class CategoriesService {
       .getMany();
 
     if (lang) {
-      await this.applyTranslations(categories, lang);
+      await this.translationHelper.applyTranslations(
+        categories,
+        'category',
+        lang,
+      );
     } else {
-      await this.applyAllTranslations(categories);
+      await this.translationHelper.applyAllTranslations(categories, 'category');
     }
     return formatResponse(
       HttpStatus.OK,
@@ -289,9 +304,13 @@ export class CategoriesService {
       throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
     }
     if (lang) {
-      await this.applyTranslations([category], lang);
+      await this.translationHelper.applyTranslations(
+        [category],
+        'category',
+        lang,
+      );
     } else {
-      await this.applyAllTranslations([category]);
+      await this.translationHelper.applyAllTranslations([category], 'category');
     }
     return formatResponse(HttpStatus.OK, Messages.CATEGORY_RETRIEVED, category);
   }
@@ -351,55 +370,5 @@ export class CategoriesService {
 
   async getTotalCategories(): Promise<number> {
     return await this.categoryRepository.count();
-  }
-
-  // Helpers for translations
-  private async applyTranslations(
-    categories: Category[],
-    languageCode: string,
-  ): Promise<void> {
-    if (!categories || categories.length === 0) return;
-    const keysToFetch = categories.flatMap((c) => [
-      `category_name_${c.id}`,
-      `category_description_${c.id}`,
-    ]);
-    const translations = await this.translationRepository.find({
-      where: { key: In(keysToFetch), languageCode, group: 'category' },
-    });
-    const translationsMap = new Map(translations.map((t) => [t.key, t.value]));
-    for (const category of categories) {
-      category.name =
-        translationsMap.get(`category_name_${category.id}`) || category.name;
-      category.description =
-        translationsMap.get(`category_description_${category.id}`) ||
-        category.description;
-    }
-  }
-
-  private async applyAllTranslations(categories: Category[]): Promise<void> {
-    if (!categories || categories.length === 0) return;
-    const keysToFetch = categories.flatMap((c) => [
-      `category_name_${c.id}`,
-      `category_description_${c.id}`,
-    ]);
-    const allTranslations = await this.translationRepository.find({
-      where: { key: In(keysToFetch), group: 'category' },
-    });
-    const categoriesMap = new Map(categories.map((c) => [c.id, c]));
-    for (const category of categories) {
-      category.translations = {};
-    }
-
-    for (const t of allTranslations) {
-      const [, type, idStr] = t.key.split('_');
-      const id = parseInt(idStr, 10);
-      const category = categoriesMap.get(id);
-      if (category) {
-        if (!category.translations[t.languageCode]) {
-          category.translations[t.languageCode] = {};
-        }
-        category.translations[t.languageCode][type] = t.value;
-      }
-    }
   }
 }

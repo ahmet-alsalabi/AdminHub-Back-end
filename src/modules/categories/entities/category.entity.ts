@@ -7,9 +7,10 @@ import {
     OneToMany,
 } from 'typeorm';
 import { Product } from '../../products/entities/product.entity';
+import { Translatable } from 'src/common/helpers/translation-helper/translation-helper.service';
 
 @Entity('categories')
-export class Category {
+export class Category implements Translatable {
     @PrimaryGeneratedColumn()
     id: number;
 
@@ -36,6 +37,6 @@ export class Category {
     @UpdateDateColumn()
     updatedAt: Date;
 
-    // NOT: This field is not a database column, it's just for holding results
+  // NOT: This field is not a database column, it's just for holding results
   translations: any;
 }
