@@ -38,7 +38,7 @@ export class CategoriesController {
       }),
     }),
   )
-
+  
 
   @UseGuards(AuthGuard('jwt'))
   @Post()

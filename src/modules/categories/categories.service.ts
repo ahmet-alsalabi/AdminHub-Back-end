@@ -181,18 +181,12 @@ export class CategoriesService {
         throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
       }
 
-      // TODO: We keep the existing image deletion logic
-      if (updateCategoryDto.image_url && category.image_url) {
-        const oldPath = join(process.cwd(), category.image_url);
-        if (fs.existsSync(oldPath)) {
-          fs.unlinkSync(oldPath);
-        }
+      if (updateCategoryDto.image_url) {
+        category.image_url = updateCategoryDto.image_url;
       }
 
       const { translations } = updateCategoryDto;
-
-      // queryRunner.manager.merge(Category, category, categoryData);
-
+      
       if (translations) {
         const defaultLanguage = this.DEFAULT_LANGUAGE;
         const defaultTranslation =
