@@ -31,8 +31,9 @@ import { TranslationsModule } from './modules/Translations/translations.module';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
-        autoLoadEntities: true,
-        synchronize: true, // disable in production
+        autoLoadEntities:
+          configService.get<string>('DB_AUTOLOAD_ENTITIES') === 'true',
+        synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
       }),
     }),
 
