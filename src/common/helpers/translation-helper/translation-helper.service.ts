@@ -27,7 +27,7 @@ export class TranslationHelperService {
   async applyTranslations<T extends Translatable>(
     entities: T[],
     group: string,
-    fields: string[], // <-- YENİ PARAMETRE
+    fields: string[],
     languageCode: string,
   ): Promise<void> {
     if (!entities || entities.length === 0) return;
@@ -76,24 +76,41 @@ export class TranslationHelperService {
       where: { key: In(keysToFetch), group },
     });
 
-    const entitiesMap = new Map(entities.map((e) => [e.id, e]));
+    const entitiesMap = new Map<number, T[]>();
     for (const entity of entities) {
-      entity.translations = {};
+      entity.translations = {}; // reset translations object
+
+      // The same ID may have multiple entities (e.g., different languages)
+      if (entitiesMap.has(entity.id)) {
+        entitiesMap.get(entity.id)!.push(entity);
+      } else {
+        entitiesMap.set(entity.id, [entity]);
+      }
     }
-
     for (const t of allTranslations) {
-      // Example key: 'about-us_vision_1'
+      // Ex key: 'product_name_1'
       const keyParts = t.key.split('_');
-      const id = parseInt(keyParts[keyParts.length - 1], 10);
-      const type = keyParts.slice(1, -1).join('_'); // 'vision' or 'about_us'
+      const idStr = keyParts[keyParts.length - 1]; // the last part is the ID
+      const id = parseInt(idStr, 10);
 
-      const entity = entitiesMap.get(id);
+      // Translation type (field name) extraction from the key string (key: 'product_name_1')
+      // Ex key: 'product_name_1' -> 'name'
+      // Ex key: 'blog_post_title_5' -> 'post_title' (if field is 'post_title')
 
-      if (entity) {
-        if (!entity.translations[t.languageCode]) {
-          entity.translations[t.languageCode] = {};
+      // Remove the 'group' part from the beginning and the '_ID' part from the end of the key
+      const typeParts = keyParts.slice(0, keyParts.length - 1);
+      // Remove the group from the group_field part
+      const type = typeParts.slice(1).join('_'); // 'name' or 'post_title'
+
+      const relatedEntities = entitiesMap.get(id);
+
+      if (relatedEntities) {
+        for (const entity of relatedEntities) {
+          if (!entity.translations[t.languageCode]) {
+            entity.translations[t.languageCode] = {};
+          }
+          entity.translations[t.languageCode][type] = t.value;
         }
-        entity.translations[t.languageCode][type] = t.value;
       }
     }
   }
