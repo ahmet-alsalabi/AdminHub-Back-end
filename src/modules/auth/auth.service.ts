@@ -25,7 +25,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const payload = { email: user.email, sub: user.id };
+    const payload = { email: user.email, id: user.id };
     const access_token = this.jwtService.sign(payload);
 
     const { password, ...userWithoutPassword } = user;

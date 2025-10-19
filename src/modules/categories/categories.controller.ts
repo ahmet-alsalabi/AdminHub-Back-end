@@ -22,7 +22,7 @@ import { AuthGuard } from '@nestjs/passport';
 
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly categoriesService: CategoriesService) {}
+  constructor(private readonly categoriesService: CategoriesService) { }
 
   @Post()
   @UseInterceptors(
@@ -38,7 +38,7 @@ export class CategoriesController {
       }),
     }),
   )
-  
+
 
   @UseGuards(AuthGuard('jwt'))
   @Post()
@@ -49,13 +49,17 @@ export class CategoriesController {
     if (!file) {
       throw new BadRequestException('Image file is required');
     }
-
+    let bodyPriority = parseInt(body.priority as any, 10);
+    if (isNaN(bodyPriority)) {
+      bodyPriority = 0;
+    }
     const createCategoryDto: CreateCategoryDto = {
       alt_text: body.alt_text,
       translations: JSON.parse(body.translations as any),
       image_url: `/uploads/category/${file.filename}`,
       name: '',
       description: '',
+      priority: bodyPriority,
     };
     return this.categoriesService.create(createCategoryDto);
   }
@@ -103,6 +107,10 @@ export class CategoriesController {
       updateCategoryDto.image_url = `/uploads/category/${file.filename}`;
     }
 
+    updateCategoryDto.priority = parseInt(body.priority as any, 10);
+    if (isNaN(updateCategoryDto.priority)) {
+      updateCategoryDto.priority = 0;
+    }
     if (body.alt_text) {
       updateCategoryDto.alt_text = body.alt_text;
     }

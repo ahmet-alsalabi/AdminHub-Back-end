@@ -40,8 +40,8 @@ export class AuthController {
     if (!req.user) {
       throw new UnauthorizedException();
     }
-
-    const userId = Number(req.user.sub);
+    
+    const userId = Number(req.user.id);
     const user = await this.userService.findById(userId);
     return user;
   }

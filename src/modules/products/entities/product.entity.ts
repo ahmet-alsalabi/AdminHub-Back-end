@@ -38,6 +38,9 @@ export class Product implements Translatable {
   @Column({ nullable: true })
   stock_quantity: number;
 
+  @Column({ default: 0, nullable: false })
+  priority: number;
+
   @Column({ nullable: true })
   is_active: boolean;
 

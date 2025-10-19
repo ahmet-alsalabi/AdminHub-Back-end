@@ -61,7 +61,7 @@ export class CategoriesService {
     const products = await this.productRepository.find({
       where: { category: { id: categoryId } },
       relations: ['images', 'category'],
-      order: { id: 'ASC' },
+      order: { priority: 'DESC', name: 'ASC' },
     });
     await this.translationHelper.applyAllTranslations(
       products,
@@ -111,6 +111,7 @@ export class CategoriesService {
         ...categoryData,
         name: defaultTranslation.name,
         description: defaultTranslation.description,
+        priority: categoryData.priority || 0,
       });
       const savedCategory = await queryRunner.manager.save(categoryEntity);
 
@@ -180,13 +181,14 @@ export class CategoriesService {
       if (!category) {
         throw new NotFoundException(`${Messages.CATEGORY_NOT_FOUND} id: ${id}`);
       }
+      category.priority = updateCategoryDto.priority ?? category.priority;
 
       if (updateCategoryDto.image_url) {
         category.image_url = updateCategoryDto.image_url;
       }
 
       const { translations } = updateCategoryDto;
-      
+
       if (translations) {
         const defaultLanguage = this.DEFAULT_LANGUAGE;
         const defaultTranslation =
@@ -307,7 +309,8 @@ export class CategoriesService {
     const categories = await this.categoryRepository
       .createQueryBuilder('category')
       .loadRelationCountAndMap('category.productsCount', 'category.products')
-      .orderBy('category.id', 'ASC')
+      .orderBy('category.priority', 'DESC')
+      .addOrderBy('category.name', 'ASC')
       .getMany();
 
     if (lang) {

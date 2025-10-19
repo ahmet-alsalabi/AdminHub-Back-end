@@ -6,6 +6,7 @@ import {
   ValidateNested,
   IsNotEmptyObject,
   IsObject,
+  IsNotEmpty,
 } from 'class-validator';
 import { CreateProductDto } from 'src/modules/products/dto/create-product.dto';
 import { TranslationInputDto } from 'src/modules/Translations/dto/translationInput.dto';
@@ -26,6 +27,9 @@ export class CreateCategoryDto {
   @IsString()
   @IsOptional()
   alt_text: string;
+
+  @IsNotEmpty()
+  priority: number;
 
   @IsArray()
   @ValidateNested({ each: true })
