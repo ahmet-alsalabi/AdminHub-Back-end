@@ -221,7 +221,7 @@ export class ProductsService {
       const categories = products.map((p) => p.category);
       await this.translationHelper.applyTranslations(
         categories,
-        this.GROUP_NAME,
+        this.CATEGORY_GROUP_NAME,
         this.TRANSLATABLE_FIELDS,
         lang,
       );
@@ -235,7 +235,7 @@ export class ProductsService {
       const categories = products.map((p) => p.category);
       await this.translationHelper.applyAllTranslations(
         categories,
-        this.GROUP_NAME,
+        this.CATEGORY_GROUP_NAME,
         this.TRANSLATABLE_FIELDS,
       );
     }
