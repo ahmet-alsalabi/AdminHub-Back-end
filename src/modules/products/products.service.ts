@@ -88,7 +88,7 @@ export class ProductsService {
   async create(
     createProductDto: CreateProductDto,
   ): Promise<{ statusCode: number; message: string; data: Product }> {
-    
+
     // we should use transaction because we are doing multiple operations
     // 1. determine default language and get data for main table
     // 2. create main product record
@@ -249,6 +249,7 @@ export class ProductsService {
     const products = await this.productRepository.find({
       where: { is_active: true },
       relations: ['category', 'images'],
+      order: { priority: 'DESC', name: 'ASC' },
     });
     if (lang) {
       await this.translationHelper.applyTranslations(
@@ -289,6 +290,7 @@ export class ProductsService {
     const products = await this.productRepository.find({
       where: { is_featured: true, is_active: true },
       relations: ['category', 'images'],
+      order: { priority: 'DESC', name: 'ASC' },
     });
     if (lang) {
       await this.translationHelper.applyTranslations(
