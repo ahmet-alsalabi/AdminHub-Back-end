@@ -99,7 +99,7 @@ export class CategoriesController {
   update(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
-    @Body() body: any,
+    @Body() body: UpdateCategoryDto,
   ) {
     const updateCategoryDto: UpdateCategoryDto = {};
 
@@ -117,7 +117,7 @@ export class CategoriesController {
 
     if (body.translations) {
       try {
-        updateCategoryDto.translations = JSON.parse(body.translations);
+        updateCategoryDto.translations = JSON.parse(body.translations as any);
       } catch (e) {
         throw new BadRequestException(
           'Invalid translations format. Must be a valid JSON string.',
