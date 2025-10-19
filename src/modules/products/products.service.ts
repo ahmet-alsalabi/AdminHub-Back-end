@@ -88,7 +88,7 @@ export class ProductsService {
   async create(
     createProductDto: CreateProductDto,
   ): Promise<{ statusCode: number; message: string; data: Product }> {
-
+    
     // we should use transaction because we are doing multiple operations
     // 1. determine default language and get data for main table
     // 2. create main product record
@@ -128,10 +128,15 @@ export class ProductsService {
       }
 
       const productEntity = queryRunner.manager.create(Product, {
-        ...productData,
         name: defaultTranslation.name,
         description: defaultTranslation.description,
-        category,
+        category_id: category.id,
+        is_active: productData?.is_active ?? false,
+        is_featured: productData?.is_featured ?? false,
+        stock_quantity: productData?.stock_quantity ?? 0,
+        slug: defaultTranslation.name.toLowerCase().replace(/ /g, '-'),
+        priority: productData?.priority ?? 0,
+        category: category,
       });
       const savedProduct = await queryRunner.manager.save(productEntity);
 
@@ -155,7 +160,7 @@ export class ProductsService {
               group: 'product',
               value: translationData.description,
               languageCode: langCode,
-            })
+            }),
           );
         }
       }
@@ -203,6 +208,7 @@ export class ProductsService {
   async findAll(lang?: string) {
     const products = await this.productRepository.find({
       relations: ['category', 'images'],
+      order: { priority: 'DESC', name: 'ASC' },
     });
     if (lang) {
       await this.translationHelper.applyTranslations(
@@ -369,7 +375,6 @@ export class ProductsService {
     id: number,
     updateProductDto: UpdateProductDto,
   ): Promise<{ statusCode: number; message: string; data: Product }> {
-
     // we should use transaction because we are doing multiple operations
     // 1. find the product to update along with its current translations
     // 2. update the main product table

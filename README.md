@@ -25,7 +25,7 @@
 
 Run the following commands to set up and start the project:
 
-```bash
+````bash
 # 1. Install dependencies
 npm install
 
@@ -59,7 +59,7 @@ npm run start:dev
 
 ```bash
 $ npm install
-```
+````
 
 ## Compile and run the project
 
@@ -100,3 +100,10 @@ $ mau deploy
 
 With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
 
+# Create migration
+
+```bash
+$ npm run typeorm migration:generate src/db/migrations/MigrationName
+$ npm run build
+$ npm run typeorm -- migration:run
+```

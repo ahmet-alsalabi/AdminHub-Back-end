@@ -24,6 +24,9 @@ export class CreateProductDto {
     stock_quantity: number;
 
     @IsNotEmpty()
+    priority: number;
+
+    @IsNotEmpty()
     is_active: boolean;
 
     @IsNotEmpty()

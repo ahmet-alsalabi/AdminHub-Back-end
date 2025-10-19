@@ -16,6 +16,9 @@ export const dataSourceOptions: DataSourceOptions = {
   // Bu yolları AppModule'deki ile aynı tutun
   entities: ['dist/**/*.entity{.ts,.js}'],
   migrations: ['dist/db/migrations/*{.ts,.js}'],
+  // if befor build  'src/db/migrations/*{.ts,.js}'
+  // migrations: ['src/db/migrations/*{.ts,.js}'],
+  // entities: ['src/**/*.entity{.ts,.js}'],
 
   // CLI için bu ayarların bir önemi yok ama tutarlılık için kalabilir
   synchronize: process.env.DB_SYNCHRONIZE === 'true',
